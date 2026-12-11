@@ -1,0 +1,81 @@
+{
+ "sizes_png": {
+  "ui_panel": [
+   64,
+   64
+  ],
+  "ui_button": [
+   96,
+   48
+  ],
+  "ui_button_hover": [
+   96,
+   48
+  ],
+  "ui_button_on": [
+   96,
+   48
+  ],
+  "ui_bubble": [
+   64,
+   48
+  ],
+  "ui_bubble_tail": [
+   20,
+   16
+  ],
+  "ui_nameplate": [
+   64,
+   26
+  ],
+  "ui_input": [
+   96,
+   36
+  ],
+  "ui_fold_tab": [
+   80,
+   24
+  ],
+  "ui_fold_arrow_up": [
+   16,
+   10
+  ],
+  "ui_fold_arrow_down": [
+   16,
+   10
+  ],
+  "ui_divider": [
+   16,
+   4
+  ],
+  "ui_submenu_arrow": [
+   10,
+   14
+  ],
+  "ui_status_dot": [
+   14,
+   14
+  ],
+  "ui_menu_icon_book": [
+   48,
+   48
+  ],
+  "ui_menu_icon_pencil": [
+   48,
+   48
+  ],
+  "ui_menu_icon_talk": [
+   48,
+   48
+  ]
+ },
+ "nine_slice_border_px": {
+  "ui_panel": 16,
+  "ui_button": 16,
+  "ui_button_hover": 16,
+  "ui_button_on": 16,
+  "ui_bubble": 16,
+  "ui_nameplate": 12,
+  "ui_input": 12
+ }
+}

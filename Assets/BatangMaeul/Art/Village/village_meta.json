@@ -1,0 +1,38 @@
+{
+  "pixel_scale": 2,
+  "pivot": "아래 가운데 (전구만 위 가운데 = 전선에 걸리는 점)",
+  "houses": {
+    "village_house_1": "컨셉 집 1",
+    "village_house_2": "컨셉 집 2",
+    "village_house_3": "컨셉 집 5",
+    "village_house_4": "컨셉 집 6"
+  },
+  "house_layers": "_light 창 유리(상태 색) / _roof 멤버 색(집 2는 눈 지붕이라 통나무 벽) / _glow 집 뒤 은은한 빛",
+  "board_text_zones_x0y0x1y1": {
+    "notice": [
+      24,
+      48,
+      108,
+      128
+    ],
+    "dday": [
+      116,
+      48,
+      152,
+      84
+    ],
+    "meeting": [
+      116,
+      92,
+      152,
+      128
+    ]
+  },
+  "bulb_wire_low_points_x": [
+    64,
+    192
+  ],
+  "bulb_wire_low_y": 18,
+  "fire_fps": 8,
+  "tree_stage": "전구 4개마다 1단계: 1 새싹, 2 나무, 3 장식, 4 별"
+}

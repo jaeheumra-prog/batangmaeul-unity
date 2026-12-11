@@ -1,0 +1,14 @@
+{
+ "santa": {
+  "carry_hand_x": 67,
+  "carry_hand_from_bottom": 25
+ },
+ "stripe": {
+  "carry_hand_x": 65,
+  "carry_hand_from_bottom": 25
+ },
+ "hood": {
+  "carry_hand_x": 65,
+  "carry_hand_from_bottom": 25
+ }
+}

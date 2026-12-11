@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c44996379acab142a4344dd95a1e568, type: 3}
+  m_Name: VillageArtSet
+  m_EditorClassIdentifier: Assembly-CSharp::BatangMaeul.Village.VillageArtSet
+  village_background: {fileID: 21300000, guid: 2b25ba7e4dc60420dc49358a3ddb8e53, type: 3}
+  village_mailbox_flag_up: {fileID: 21300000, guid: 84e7b0fb8451193a1b412ed4f4ee517d, type: 3}
+  village_board: {fileID: 21300000, guid: e61a037ab1f233eaedacb5be286c66da, type: 3}
+  village_parcel_box: {fileID: 21300000, guid: df70aae554ad05a0039becd3774cea4a, type: 3}
+  village_letter: {fileID: 21300000, guid: d3b8537c3137f496e7456c129eb2f0ec, type: 3}
+  village_postcard: {fileID: 21300000, guid: 066b389d5d73e7b03e8160cec07a7af5, type: 3}
+  village_ground: {fileID: 21300000, guid: 4b6e0c4df813e9c8d2d6cdfaad8f1721, type: 3}
+  village_houses:
+  - {fileID: 21300000, guid: d4394e82aa56044204a8a0dbb49375af, type: 3}
+  - {fileID: 21300000, guid: 570dd6cd1a50c01b6fcbea80f139d6bb, type: 3}
+  - {fileID: 21300000, guid: 9c770403f7a281d2b42de1e0ef5bff9f, type: 3}
+  - {fileID: 21300000, guid: 6652cfb03d3282218e94721526b80630, type: 3}
+  village_house_lights:
+  - {fileID: 21300000, guid: de636d322b8d19632d2799eba3ff1be2, type: 3}
+  - {fileID: 21300000, guid: c1328b8bf82977392830560dc34d44c4, type: 3}
+  - {fileID: 21300000, guid: 02bcf1c9a23ec0789808698593403c23, type: 3}
+  - {fileID: 21300000, guid: 0a19a8c8692a309914a6df101f9058ab, type: 3}
+  village_mailbox: {fileID: 21300000, guid: 9a262d2d238258eb60da6145290c9d5d, type: 3}
+  village_mailbox_flag_down: {fileID: 21300000, guid: 96ac905a24dd93733973d68e2b2f45cb, type: 3}
+  village_bulb_wire: {fileID: 21300000, guid: 5da213352c174471a299051d4e09114c, type: 3}
+  village_bulb_off: {fileID: 21300000, guid: 1a9adf724de70cbc468ecd677420064f, type: 3}
+  icon_check: {fileID: 2800000, guid: 447b90af2b2b8a964e6d3c05302dea38, type: 3}
+  village_bulb: {fileID: 21300000, guid: 64367ff0ab11fa8b4f23a2661e156e5c, type: 3}
+  village_bulb_star: {fileID: 21300000, guid: d3db867ab45d2b9d9b6da8715473a4ea, type: 3}
+  village_tree_sprout: {fileID: 21300000, guid: 6f096f5cdef1139f01908e417efc1791, type: 3}
+  village_tree_grown: {fileID: 21300000, guid: 7602251e0cbabad1e91f4ca9ff4808a5, type: 3}
+  village_tree_decorated: {fileID: 21300000, guid: 296d5c3c00a4b8120ac5fa7239d95d37, type: 3}
+  village_tree_star: {fileID: 21300000, guid: 570fcf869cf52d5983d3ada5c33370e1, type: 3}
+  village_campfire_off: {fileID: 21300000, guid: c8092bfb2b69f1cb9478e4941550c383, type: 3}
+  village_campfire_on:
+  - {fileID: 21300000, guid: b16ed5d013ac53cbd7e05c88126f0e17, type: 3}
+  - {fileID: 21300000, guid: 6ee962d62c325491a5e595b0ea85cfc2, type: 3}
+  - {fileID: 21300000, guid: 7c46a5419c4d923e38fc32cbf4f3942d, type: 3}
+  - {fileID: 21300000, guid: ef5fd8b5f59d448a3e712ccdaed9a3ce, type: 3}
+  icon_laptop: {fileID: 2800000, guid: 7f6348519d0e56a57d0e6f5e9e148291, type: 3}
+  icon_book: {fileID: 2800000, guid: 60ed66a39ece0f46a29658385fd39e69, type: 3}
+  icon_pencil: {fileID: 2800000, guid: ee833913f21a47018e51b739307e8fa4, type: 3}
+  icon_chat: {fileID: 2800000, guid: a018ddd2040b86791d3a843ff6b30872, type: 3}
+  icon_mug: {fileID: 2800000, guid: 950466cc31425a4d277c825d8f12a273, type: 3}
+  icon_empty_chair: {fileID: 2800000, guid: 9f92cb02482af7adf45f1db23417656b, type: 3}

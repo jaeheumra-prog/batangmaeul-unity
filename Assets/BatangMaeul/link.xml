@@ -1,0 +1,4 @@
+<!-- 빌드할 때 투명 창 라이브러리 코드가 잘려 나가지 않게 보존 (이름으로 찾아서 쓰기 때문) -->
+<linker>
+  <assembly fullname="Kirurobo.UniWindowController" preserve="all" ignoreIfMissing="1"/>
+</linker>

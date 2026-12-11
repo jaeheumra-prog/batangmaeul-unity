@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c044917befa55154f82c93e67f74aff0, type: 3}
+  m_Name: UiArtSet
+  m_EditorClassIdentifier: Assembly-CSharp::BatangMaeul.UiArtSet
+  pieces:
+  - name: ui_panel
+    texture: {fileID: 2800000, guid: b5f786b907dabe34f7958f0b21bdd94e, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_button
+    texture: {fileID: 2800000, guid: f03b7fb675c9235e86a3199070d493b9, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_button_hover
+    texture: {fileID: 2800000, guid: b4c62208b2725722ebc1209d4d7b4b52, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_button_on
+    texture: {fileID: 2800000, guid: e3b3bd84ad236b3bb899a622f1a40a03, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_bubble
+    texture: {fileID: 2800000, guid: f3d041e2062c7164f2221eb9d3035215, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_bubble_tail
+    texture: {fileID: 2800000, guid: 3b119dee6da87383d6e8336d988f8ea1, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_nameplate
+    texture: {fileID: 2800000, guid: 74b6c1dd26ac11b5f51c6d7421606fbd, type: 3}
+    left: 12
+    right: 12
+    top: 12
+    bottom: 12
+  - name: ui_input
+    texture: {fileID: 2800000, guid: 881899427686cdc4b9bd03c7a0759397, type: 3}
+    left: 12
+    right: 12
+    top: 12
+    bottom: 12
+  - name: ui_fold_tab
+    texture: {fileID: 2800000, guid: 37aa7a3ee447ce2a377557e26626261c, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_fold_arrow_up
+    texture: {fileID: 2800000, guid: 2c664940bf5938035f69f5308c08f3c1, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_fold_arrow_down
+    texture: {fileID: 2800000, guid: 0479101b6e9af2716b1b6ac3b66591fa, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_divider
+    texture: {fileID: 2800000, guid: 96625cfbf6995d7ccfc46f1bfc3be423, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_submenu_arrow
+    texture: {fileID: 2800000, guid: 2e14a5cb89a9e61bdea5fe3da7a8df30, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_status_dot
+    texture: {fileID: 2800000, guid: 7e99b7cfc429c0a29c4e32418e792103, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_menu_icon_book
+    texture: {fileID: 2800000, guid: ec93b665d18f0f107bf9810138aeb71a, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_menu_icon_pencil
+    texture: {fileID: 2800000, guid: a3d0d8c5f00a61a99f1df621f67bcf8a, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_menu_icon_talk
+    texture: {fileID: 2800000, guid: f3350a853952287b140b71ed2481db47, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  bubbleTailOverlap: 2
+  font: {fileID: 12800000, guid: 208324e1c5afeb9d1c85bac3f830b313, type: 3}
+  boldFont: {fileID: 12800000, guid: d320b1abb5c93d6adf78fd566d42b5fb, type: 3}
+  useFont: 1
