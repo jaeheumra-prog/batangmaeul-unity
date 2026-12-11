@@ -92,8 +92,8 @@ namespace BatangMaeul
                 return;
             }
             if (signup) await api.Json("POST", "/auth/register", credentials);
-            var auth = await api.Json("POST", "/auth/login", credentials);
-            api.Token = (string)auth["access_token"];
+            var auth = await api.Json("POST", "/auth/login", new { credentials.username, credentials.password, renewable = true });
+            api.SetSession(auth);
             CanPublish = (bool?)auth["is_admin"] == true;
             password = "";
             expired = false;

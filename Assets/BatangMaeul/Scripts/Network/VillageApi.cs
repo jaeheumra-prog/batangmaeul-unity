@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -13,6 +13,9 @@ namespace BatangMaeul
         public const string PublicAddress = "https://13.51.242.46";
         readonly string address;
         public string Token { private get; set; }
+        string refreshToken;
+        DateTime renewAt = DateTime.MaxValue;
+        readonly SemaphoreSlim renewal = new SemaphoreSlim(1, 1);
         public event Action LoginExpired;
 
         public VillageApi(string baseAddress = PublicAddress)
@@ -26,46 +29,115 @@ namespace BatangMaeul
             address = baseAddress.TrimEnd('/') + "/api/v1";
         }
 
-        public async Task<JToken> Json(string method, string path, object body = null)
+        public void SetSession(JToken auth)
         {
-            using var req = new UnityWebRequest(address + path, method);
+            refreshToken = (string)auth["refresh_token"];
+            SetAccess(auth);
+        }
+
+        void SetAccess(JToken auth)
+        {
+            Token = (string)auth["access_token"];
+            int seconds = (int)auth["expires_in"];
+            renewAt = DateTime.UtcNow.AddSeconds(seconds - Math.Min(60, seconds / 4));
+        }
+
+        void Expire()
+        {
+            if (Token == null) return;
+            Token = refreshToken = null;
+            LoginExpired?.Invoke();
+        }
+
+        UnityWebRequest JsonRequest(string method, string path, object body)
+        {
+            var req = new UnityWebRequest(address + path, method);
             req.downloadHandler = new DownloadHandlerBuffer();
             if (body != null)
             {
                 req.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(body)));
                 req.SetRequestHeader("Content-Type", "application/json");
             }
-            await Send(req);
+            return req;
+        }
+
+        public async Task<JToken> Json(string method, string path, object body = null)
+        {
+            bool anonymous = path == "/auth/login" || path == "/auth/register";
+            using var req = await Request(() => JsonRequest(method, path, body), !anonymous);
             return JToken.Parse(req.downloadHandler.text);
         }
 
         public async Task Upload(string path, string file, string requestId)
         {
-            using var req = new UnityWebRequest(address + path, "POST");
-            req.uploadHandler = new UploadHandlerFile(file);
-            req.downloadHandler = new DownloadHandlerBuffer();
-            req.SetRequestHeader("Content-Type", "application/octet-stream");
-            req.SetRequestHeader("X-File-Name", Uri.EscapeDataString(Path.GetFileName(file)));
-            req.SetRequestHeader("Idempotency-Key", requestId);
-            await Send(req, 180);
+            using var response = await Request(() => {
+                var req = new UnityWebRequest(address + path, "POST");
+                req.uploadHandler = new UploadHandlerFile(file);
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/octet-stream");
+                req.SetRequestHeader("X-File-Name", Uri.EscapeDataString(Path.GetFileName(file)));
+                req.SetRequestHeader("Idempotency-Key", requestId);
+                return req;
+            }, true, 180);
         }
 
         public async Task Download(string path, string temporary)
         {
-            using var req = new UnityWebRequest(address + path, "GET");
-            req.downloadHandler = new DownloadHandlerFile(temporary) { removeFileOnAbort = true };
-            await Send(req, 180);
+            using var response = await Request(() => new UnityWebRequest(address + path, "GET") {
+                downloadHandler = new DownloadHandlerFile(temporary) { removeFileOnAbort = true }
+            }, true, 180);
         }
 
-        async Task Send(UnityWebRequest req, int timeout = 20)
+        sealed class Unauthorized : IOException
+        {
+            public Unauthorized(string message) : base(message) { }
+        }
+
+        async Task Renew(string rejected = null)
+        {
+            if (refreshToken == null) return;
+            await renewal.WaitAsync();
+            try
+            {
+                if (refreshToken == null || (DateTime.UtcNow < renewAt && (rejected == null || rejected != Token))) return;
+                string session = refreshToken;
+                using var req = JsonRequest("POST", "/auth/refresh", new { refresh_token = session });
+                try { await Send(req, null, 20); }
+                catch (Unauthorized) { if (session == refreshToken) Expire(); throw; }
+                if (session == refreshToken) SetAccess(JToken.Parse(req.downloadHandler.text));
+            }
+            finally { renewal.Release(); }
+        }
+
+        async Task<UnityWebRequest> Request(Func<UnityWebRequest> create, bool authenticated, int timeout = 20)
+        {
+            if (authenticated && DateTime.UtcNow >= renewAt) await Renew();
+            for (int attempt = 0; ; attempt++)
+            {
+                string access = authenticated ? Token : null;
+                if (authenticated && access == null) throw new IOException("로그인해 주세요.");
+                var req = create();
+                try { await Send(req, access, timeout); return req; }
+                catch (Unauthorized)
+                {
+                    req.Dispose();
+                    if (!authenticated) throw;
+                    if (attempt == 0 && refreshToken != null) { await Renew(access); continue; }
+                    if (access == Token) Expire();
+                    throw;
+                }
+                catch { req.Dispose(); throw; }
+            }
+        }
+
+        static async Task Send(UnityWebRequest req, string access, int timeout)
         {
             req.timeout = timeout;
             req.redirectLimit = 0;
-            if (!string.IsNullOrEmpty(Token)) req.SetRequestHeader("Authorization", "Bearer " + Token);
+            if (access != null) req.SetRequestHeader("Authorization", "Bearer " + access);
             var operation = req.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
             if (req.result == UnityWebRequest.Result.Success) return;
-            if (req.responseCode == 401 && !string.IsNullOrEmpty(Token)) LoginExpired?.Invoke();
             string detail = req.error;
             if (req.downloadHandler is DownloadHandlerBuffer buffer)
             {
@@ -79,6 +151,7 @@ namespace BatangMaeul
                 }
                 catch (JsonException) { }
             }
+            if (req.responseCode == 401) throw new Unauthorized("로그인 세션이 만료됐어요.");
             throw new IOException("서버 요청 실패 (" + req.responseCode + ") " + detail);
         }
     }
