@@ -46,7 +46,9 @@ namespace BatangMaeul.EditorTools
             const string target = "Builds/BatangMaeul/BatangMaeul.exe";
             var report = BuildPipeline.BuildPlayer(new[] {scene}, target, BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new Exception("Windows build failed");
-            File.Copy("Assets/BatangMaeul/Art/UI/Galmuri_OFL.txt", Path.Combine(Path.GetDirectoryName(target), "Galmuri_OFL.txt"), true);
+            string folder = Path.GetDirectoryName(target);
+            File.Copy("Assets/BatangMaeul/Art/UI/Galmuri_OFL.txt", Path.Combine(folder, "Galmuri_OFL.txt"), true);
+            File.Copy("Assets/Kirurobo/UniWindowController/LICENSE.md", Path.Combine(folder, "UniWindowController_LICENSE.md"), true);
         }
     }
 }
