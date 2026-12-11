@@ -22,12 +22,17 @@ namespace BatangMaeul
         float downloadProgress;
         bool downloading;
         string updateError = "";
+        public bool CanPublish { get; private set; }
+        bool releasePanel;
+        JToken release;
+        float nextReleasePoll;
+        const string ReleasePath = "/admin/windows-release";
 
         public void Init(Action<ServerTeamLink> start)
         {
             enter = start;
             username = PlayerPrefs.GetString("village.user", "");
-            api.LoginExpired += () => expired = true;
+            api.LoginExpired += () => { expired = true; CanPublish = false; releasePanel = false; };
             if (!Application.isEditor) CheckForUpdate();
         }
 
@@ -89,6 +94,7 @@ namespace BatangMaeul
             if (signup) await api.Json("POST", "/auth/register", credentials);
             var auth = await api.Json("POST", "/auth/login", credentials);
             api.Token = (string)auth["access_token"];
+            CanPublish = (bool?)auth["is_admin"] == true;
             password = "";
             expired = false;
             PlayerPrefs.SetString("village.user", credentials.username);
@@ -102,6 +108,58 @@ namespace BatangMaeul
             if (!string.IsNullOrEmpty(code)) GUIUtility.systemCopyBuffer = code;
             entered = true;
             enter(link);
+        }
+
+        public void OpenReleasePanel()
+        {
+            if (!CanPublish || busy) return;
+            releasePanel = true;
+            release = null;
+            Run(() => ReadRelease("GET"));
+        }
+
+        async Task ReadRelease(string method)
+        {
+            try { release = await api.Json(method, ReleasePath); }
+            finally { nextReleasePoll = Time.realtimeSinceStartup + 5; }
+        }
+
+        bool ReleasePending => (string)release?["status"] == "queued" || (string)release?["status"] == "building";
+
+        void Update()
+        {
+            if (releasePanel && !busy && !expired && ReleasePending && Time.realtimeSinceStartup >= nextReleasePoll)
+                Run(() => ReadRelease("GET"));
+        }
+
+        void DrawReleasePanel()
+        {
+            GUILayout.Label("관리자 · GitHub 업데이트");
+            GUILayout.Label("main의 최신 커밋을 Windows 앱으로 빌드해 팀원에게 배포합니다.");
+            string version = (string)release?["version"];
+            string status = (string)release?["status"];
+            string commit = (string)release?["source_commit"];
+            string text = status switch {
+                "queued" => "빌드 PC 대기 중",
+                "building" => "빌드 및 패키징 중 " + version,
+                "published" => "배포 완료 " + version,
+                "unchanged" => "이미 최신 버전입니다. " + version,
+                "failed" => "배포 실패 · " + (string)release["detail"],
+                "idle" => "배포 요청 없음",
+                _ => "상태 확인 중"
+            };
+            GUILayout.Label(text);
+            if (commit != null && commit.Length == 40) GUILayout.Label("커밋 " + commit.Substring(0, 8));
+            GUI.enabled = !busy && release != null && !ReleasePending;
+            if (GUILayout.Button("main 업데이트 배포")) Run(() => ReadRelease("POST"));
+            GUI.enabled = !busy;
+            if (GUILayout.Button("상태 새로고침")) Run(() => ReadRelease("GET"));
+            if (status == "published" || status == "unchanged")
+                if (GUILayout.Button("이 PC 업데이트 확인")) Run(async () => {
+                    update = await WindowsUpdate.Check(Application.version, lifetime.Token);
+                    if (update == null) message = "설치된 앱이 최신 버전이에요.";
+                });
+            if (GUILayout.Button("닫기")) { releasePanel = false; message = ""; }
         }
 
         void OnGUI()
@@ -125,16 +183,18 @@ namespace BatangMaeul
                 GUI.skin.font = font;
                 return;
             }
-            if (entered && !expired) return;
+            if (entered && !expired && !releasePanel) return;
             float w = Mathf.Min(Screen.width - 12, 480);
             MaeulGui.Ensure();
             var previousFont = GUI.skin.font;
             GUI.skin.font = MaeulGui.SystemFont;
+            if (releasePanel) GUI.depth = -50;
             GUILayout.BeginArea(new Rect((Screen.width-w)/2, Mathf.Max(4, (Screen.height-480)/2), w, 475), GUI.skin.window);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label(expired ? "다시 로그인해 주세요" : "바탕화면 마을");
             GUI.enabled = !busy;
-            if (teams == null || expired)
+            if (releasePanel) DrawReleasePanel();
+            else if (teams == null || expired)
             {
                 GUILayout.Label("아이디");
                 GUI.enabled = !busy && !expired;
@@ -147,6 +207,7 @@ namespace BatangMaeul
             }
             else
             {
+                if (CanPublish && GUILayout.Button("관리자 · GitHub 업데이트")) OpenReleasePanel();
                 GUILayout.Label("내 마을");
                 foreach (var team in teams)
                 {

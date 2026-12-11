@@ -57,6 +57,7 @@ namespace BatangMaeul
         Page page;
         float lastTouch;
         bool subscribed;
+        VillageLogin login;
         Vector2 scroll, lastMouse;
         Rect listRect = new Rect(0f, 0f, 300f, 10f);
         readonly List<string> apps = new List<string>(24);
@@ -69,6 +70,7 @@ namespace BatangMaeul
 
         void Start()
         {
+            login = GetComponent<VillageLogin>();
             if (elf != null) { elf.RightClicked += OnRightClick; elf.Clicked += OnLeftClick; subscribed = true; }
         }
 
@@ -238,6 +240,7 @@ namespace BatangMaeul
                 if (clock != null) Item("함께한 시간 빠르게 (60배)", "fasttime", null, false, clock.speed > 1f);
                 Divider();
             }
+            if (login && login.CanPublish) Item("관리자 · GitHub 업데이트", "release", null, false);
             Item("앱 끄기", "quit", null, false);
         }
 
@@ -400,6 +403,7 @@ namespace BatangMaeul
                 case "focus": ToggleFocus(); break;
                 case "apps": Open(Page.Apps); break;
                 case "workapps": Open(Page.WorkApps); break;
+                case "release": Close(); login.OpenReleasePanel(); break;
                 case "hide":
                     Close();
                     if (desktopElf != null) desktopElf.HideByUser();

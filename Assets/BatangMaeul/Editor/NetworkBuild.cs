@@ -48,6 +48,13 @@ namespace BatangMaeul.EditorTools
 
         public static void WindowsPackage()
         {
+            string release = Environment.GetEnvironmentVariable("BATANGMAEUL_BUILD_VERSION");
+            if (!string.IsNullOrEmpty(release))
+            {
+                if (!Version.TryParse(release, out var version) || version.Build < 0 || version.Revision >= 0)
+                    throw new ArgumentException("Expected a three-part Windows release version");
+                PlayerSettings.bundleVersion = version.ToString();
+            }
             string folder = "Builds/v" + PlayerSettings.bundleVersion + "/BatangMaeul";
             BuildWindowsPlayer("Assets/BatangMaeul/Scenes/Maeul.unity", folder + "/BatangMaeul.exe");
         }

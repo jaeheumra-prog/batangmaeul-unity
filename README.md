@@ -10,6 +10,8 @@ Windows 데스크톱 엘프와 팀 마을을 실행하는 Unity 클라이언트�
 
 ## 수정과 빌드
 
+v0.1.3부터 관리자 계정으로 로그인하면 마을 선택 화면과 엘프 우클릭 메뉴에 **관리자 · GitHub 업데이트**가 표시된다. **main 업데이트 배포**를 누르면 지정한 Windows 빌드 PC가 main에서 아직 배포하지 않은 커밋을 빌드하고 설치 파일과 ZIP을 최신 정식 릴리스로 게시한다. 같은 커밋이면 현재 버전을 유지한다. 빌드 PC는 Windows 사용자 세션이 열려 있어야 한다. 팀원은 앱을 다시 열어 업데이트를 받는다.
+
 Unity Hub에서 저장소 폴더를 열고 6000.6.0f1, Windows Build Support를 사용한다. 팀에서 받은 1211d 에셋을 기준으로 본 앱 씬은 Assets/BatangMaeul/Scenes/Maeul.unity다. 테스트 전용 씬에서는 가상 팀원을 사용할 수 있다. 서버 주소는 VillageApi.PublicAddress에 있다.
 
 Unity의 -batchmode -quit -projectPath 옵션과 -executeMethod BatangMaeul.EditorTools.NetworkBuild.WindowsPackage로 현재 씬을 빌드한다. Project Settings의 bundleVersion이 0.1.2이면 결과는 Builds/v0.1.2/BatangMaeul에 생성된다. Inno Setup 6가 설치된 개발 PC에서 프로젝트 루트 기준으로 다음 명령을 실행한다. 버전 인자는 해당 빌드의 bundleVersion과 일치해야 한다.
