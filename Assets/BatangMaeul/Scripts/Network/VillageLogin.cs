@@ -36,6 +36,13 @@ namespace BatangMaeul
         async Task Login(bool signup)
         {
             var credentials = new { username = username.Trim(), password };
+            if (credentials.username.Length == 0 || string.IsNullOrEmpty(password))
+            {
+                message = credentials.username.Length == 0
+                    ? (string.IsNullOrEmpty(password) ? "아이디와 비밀번호를 입력해 주세요." : "아이디를 입력해 주세요.")
+                    : "비밀번호를 입력해 주세요.";
+                return;
+            }
             if (signup) await api.Json("POST", "/auth/register", credentials);
             var auth = await api.Json("POST", "/auth/login", credentials);
             api.Token = (string)auth["access_token"];
@@ -71,8 +78,8 @@ namespace BatangMaeul
                 GUI.enabled = !busy && !expired;
                 username = GUILayout.TextField(username, 50);
                 GUI.enabled = !busy;
-                GUILayout.Label("비밀번호 (가입 시 15자 이상)");
-                password = GUILayout.PasswordField(password, '●', 128);
+                GUILayout.Label("비밀번호");
+                password = GUILayout.PasswordField(password, '●');
                 if (GUILayout.Button("로그인")) Run(() => Login(false));
                 if (!expired && GUILayout.Button("가입하고 로그인")) Run(() => Login(true));
             }

@@ -69,7 +69,14 @@ namespace BatangMaeul
             string detail = req.error;
             if (req.downloadHandler is DownloadHandlerBuffer buffer)
             {
-                try { detail = JObject.Parse(buffer.text)["detail"]?.ToString() ?? detail; }
+                try
+                {
+                    var reason = JObject.Parse(buffer.text)["detail"];
+                    if (reason is JArray) throw new IOException("입력한 내용을 확인해 주세요.");
+                    detail = (string)reason ?? detail;
+                    if (detail == "invalid_credentials") throw new IOException("아이디 또는 비밀번호를 확인해 주세요.");
+                    if (detail == "username_taken") throw new IOException("이미 사용 중인 아이디입니다.");
+                }
                 catch (JsonException) { }
             }
             throw new IOException("서버 요청 실패 (" + req.responseCode + ") " + detail);

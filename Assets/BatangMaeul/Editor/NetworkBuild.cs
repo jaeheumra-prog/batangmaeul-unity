@@ -43,7 +43,17 @@ namespace BatangMaeul.EditorTools
             ElfArtTools.LinkMenu();
             UiArtTools.LinkMenu();
             AssetDatabase.SaveAssets();
-            const string target = "Builds/BatangMaeul/BatangMaeul.exe";
+            BuildWindowsPlayer(scene, "Builds/BatangMaeul/BatangMaeul.exe");
+        }
+
+        public static void WindowsPackage()
+        {
+            string folder = "Builds/v" + PlayerSettings.bundleVersion + "/BatangMaeul";
+            BuildWindowsPlayer("Assets/BatangMaeul/Scenes/Maeul.unity", folder + "/BatangMaeul.exe");
+        }
+
+        static void BuildWindowsPlayer(string scene, string target)
+        {
             var report = BuildPipeline.BuildPlayer(new[] {scene}, target, BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new Exception("Windows build failed");
             string folder = Path.GetDirectoryName(target);
