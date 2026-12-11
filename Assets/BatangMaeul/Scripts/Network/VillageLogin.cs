@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -15,12 +17,53 @@ namespace BatangMaeul
         bool busy, expired, entered;
         Vector2 scroll;
         ServerTeamLink link;
+        readonly CancellationTokenSource lifetime = new CancellationTokenSource();
+        WindowsUpdate update;
+        float downloadProgress;
+        bool downloading;
+        string updateError = "";
 
         public void Init(Action<ServerTeamLink> start)
         {
             enter = start;
             username = PlayerPrefs.GetString("village.user", "");
             api.LoginExpired += () => expired = true;
+            if (!Application.isEditor) CheckForUpdate();
+        }
+
+        async void CheckForUpdate()
+        {
+            try { update = await WindowsUpdate.Check(Application.version, lifetime.Token); }
+            catch (Exception ex) { Debug.LogWarning("업데이트 확인을 건너뜁니다. " + ex.GetType().Name); }
+        }
+
+        void OnDestroy() { lifetime.Cancel(); lifetime.Dispose(); }
+
+        async void InstallUpdate()
+        {
+            if (downloading || update == null) return;
+            downloading = true;
+            updateError = "";
+            downloadProgress = 0;
+            var token = lifetime.Token;
+            try
+            {
+                string cache = Path.Combine(Application.temporaryCachePath, "Updates");
+                string file = await update.Download(cache, new Progress<float>(v => downloadProgress = v), token);
+                token.ThrowIfCancellationRequested();
+                var installer = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+                    FileName = file, UseShellExecute = true, WorkingDirectory = cache
+                });
+                if (installer == null) throw new IOException("설치 프로그램을 열 수 없습니다.");
+                installer.Dispose();
+                Application.Quit();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("업데이트 설치 중단: " + ex.GetType().Name);
+                updateError = "설치를 시작하지 못했어요. 다시 시도하거나 현재 버전을 사용해 주세요.";
+                downloading = false;
+            }
         }
 
         async void Run(Func<Task> action)
@@ -63,6 +106,25 @@ namespace BatangMaeul
 
         void OnGUI()
         {
+            if (update != null && !busy)
+            {
+                MaeulGui.Ensure();
+                float width = Mathf.Min(440, Screen.width - 12);
+                var font = GUI.skin.font;
+                GUI.skin.font = MaeulGui.SystemFont;
+                GUILayout.BeginArea(new Rect((Screen.width - width) / 2, Mathf.Max(4, (Screen.height - 190) / 2), width, 186), GUI.skin.box);
+                GUILayout.Label("바탕화면 마을 " + update.VersionText + " 업데이트");
+                GUILayout.Label(downloading ? "설치 파일 다운로드 중 · " + Mathf.RoundToInt(downloadProgress * 100) + "%" :
+                    "현재 버전 " + Application.version + " · 업데이트하면 앱이 닫히고 설치 화면이 열립니다.");
+                if (updateError.Length > 0) GUILayout.Label(updateError);
+                GUI.enabled = !downloading;
+                if (GUILayout.Button("업데이트")) InstallUpdate();
+                if (GUILayout.Button("나중에")) update = null;
+                GUI.enabled = true;
+                GUILayout.EndArea();
+                GUI.skin.font = font;
+                return;
+            }
             if (entered && !expired) return;
             float w = Mathf.Min(Screen.width - 12, 480);
             MaeulGui.Ensure();
