@@ -27,7 +27,7 @@ namespace BatangMaeul.Shared
         IReadOnlyList<MemberState> Members { get; }      // 나 포함, 지금 들어와 있는 사람 (정원보다 적을 수 있음)
         MemberState GetMember(int id);                   // 나간 사람이면 null
 
-        IReadOnlyList<Mail> MyMailbox { get; }           // 나에게 온 쪽지·엽서 (읽은 것 포함)
+        IReadOnlyList<Mail> MyMailbox { get; }           // 나에게 온 쪽지 (읽은 것 포함)
         int UnreadCount(int memberId);                   // 그 팀원 우편함의 안 읽은 개수 (깃발용, 내용은 안 줌)
         IReadOnlyList<Notice> Notices { get; }
         IReadOnlyList<Schedule> Schedules { get; }
@@ -47,9 +47,11 @@ namespace BatangMaeul.Shared
         // ── 바탕화면 쪽(윤호)이 주로 부르는 것 ──
         void SetMyStatus(string status, DateTime? until);
         void SetMyFocusMode(bool on);
+        /// <summary>12/13 엘프 꾸미기 [저장]: 내 엘프 종류(santa/stripe/hood)와 색 번호(0~7). 팀원 화면에도 바뀐다 → MemberChanged</summary>
+        void SetMyLook(string elfKind, int colorIndex);
 
         // ── 마을 쪽(파트너)이 주로 부르는 것 ──
-        bool SendMail(int toId, string kind, string text);             // 글자 수 넘으면 false
+        bool SendMail(int toId, string kind, string text);             // kind는 "note"(쪽지)만. 글자 수 넘으면 false
         void MarkMailRead(int mailId);
         void PostNotice(string text);
         void CheckNotice(int noticeId);

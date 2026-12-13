@@ -119,6 +119,23 @@ namespace BatangMaeul
             }
         }
 
+        /// <summary>12/13 엘프 꾸미기: 종류 이름(santa/stripe/hood)으로 고른다. 없으면 null</summary>
+        public static ElfArtSet ForKind(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return null;
+            IList<ElfArtSet> v = Variants;
+            for (int i = 0; i < v.Count; i++)
+                if (string.Equals(v[i].variant, kind, StringComparison.OrdinalIgnoreCase)) return v[i];
+            return null;
+        }
+
+        /// <summary>12/13: 팀원이 고른 엘프 종류. 아직 안 골랐거나 그 그림이 없으면 자리 번호로</summary>
+        public static ElfArtSet ForMember(BatangMaeul.Shared.MemberState m)
+        {
+            if (m == null) return Current;
+            return ForKind(BatangMaeul.Shared.ElfKinds.Of(m)) ?? ForSlot(m.Slot);
+        }
+
         /// <summary>멤버 자리 번호(Slot)로 엘프 종류를 고른다. 모든 컴퓨터에서 같은 사람은 같은 엘프가 된다</summary>
         public static ElfArtSet ForSlot(int slot)
         {

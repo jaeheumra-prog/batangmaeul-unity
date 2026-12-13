@@ -194,6 +194,7 @@ namespace BatangMaeul
                 Color artHat = meForColor != null ? meForColor.HatColor : hatColor;
                 Color artCloth = meForColor != null ? meForColor.HatColor : tunicColor;
                 artPlayer = ElfArtPlayer.Create(body, artSet, artHat, artCloth, 10);
+                ApplyLook(true);
                 sr.enabled = false;
                 DesktopState.AddLog("엘프 그림: " + (artSet.isTestArt ? "시험용 그림" : "에셋팀 그림") +
                     (string.IsNullOrEmpty(artSet.variant) ? "" : " (" + artSet.variant + ")") + " " + artSet.clips.Count + "가지 동작");
@@ -234,8 +235,32 @@ namespace BatangMaeul
 
         void ApplyScale()
         {
-            scale = MaeulSpace.UiScale;
+            // 12/13: 화면 크기 기준 (MaeulSpace.ArtScale) — 윈도우 배율이 아니라 모니터 크기 × 크기 단계
+            scale = MaeulSpace.ArtScale;
             transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        // ── 12/13 엘프 꾸미기: 내가 고른 종류·색이 바뀌면 (저장, 또는 서버에서 늦게 옴) 그림을 바꿔 입는다 ──
+        string lookSig;
+        float nextLookCheck;
+
+        void ApplyLook(bool force)
+        {
+            if (artPlayer == null) return;
+            MemberState me = MyMember();
+            string sig = me == null ? "" : ElfKinds.Of(me) + "/" + TeamColors.IndexOf(me);
+            if (!force && sig == lookSig) return;
+            lookSig = sig;
+            if (me == null) return;
+            ElfArtSet want = ElfArtSet.ForMember(me);
+            if (want != null && want != artSet)
+            {
+                artSet = want;
+                artPlayer.SetArt(want);
+                if (!string.IsNullOrEmpty(carryKind)) SetCarry(carryKind);   // 손에 든 물건 그림도 새 종류 것으로
+            }
+            Color c = me.HatColor;
+            artPlayer.SetColors(c, ElfKinds.TintsCloth(ElfKinds.Of(me)) ? (Color?)c : null);
         }
 
         // ─────────────── 문 ───────────────
@@ -333,7 +358,7 @@ namespace BatangMaeul
         static ElfArtSet PickArt()
         {
             MemberState me = MyMember();
-            return me != null ? ElfArtSet.ForSlot(me.Slot) : ElfArtSet.Current;
+            return me != null ? ElfArtSet.ForMember(me) : ElfArtSet.Current;
         }
 
         /// <summary>손에 물건 들기: "book", "pencil", "note", "card", "box" 또는 null(빈손)</summary>
@@ -499,7 +524,8 @@ namespace BatangMaeul
         void Update()
         {
             if (!ready) return;
-            if (!Mathf.Approximately(scale, MaeulSpace.UiScale)) ApplyScale();
+            if (!Mathf.Approximately(scale, MaeulSpace.ArtScale)) ApplyScale();
+            if (Time.unscaledTime >= nextLookCheck) { nextLookCheck = Time.unscaledTime + 0.5f; ApplyLook(false); }
 
             UpdateFade();
             HandlePointer();
@@ -853,7 +879,7 @@ namespace BatangMaeul
             if (!ready) return false;
             Vector2 head;
             if (!HeadGui(out head)) return false;
-            gui = new Vector2(head.x + 24f * MaeulGui.K * Mathf.Max(1f, scale / Mathf.Max(0.01f, MaeulSpace.UiScale)), head.y + 4f * MaeulGui.K);
+            gui = new Vector2(head.x + Mathf.Max(24f * MaeulGui.K, 24f * scale), head.y + 4f * MaeulGui.K);
             return true;
         }
 

@@ -46,6 +46,7 @@ namespace BatangMaeul.EditorTools
             set.village_ground = Fix(set.village_ground, V + "village_ground.png");
             set.village_houses = FixArray(set.village_houses, Houses, "village_house_", "");
             set.village_house_lights = FixArray(set.village_house_lights, Houses, "village_house_", "_light");
+            set.village_house_roofs = FixArray(set.village_house_roofs, Houses, "village_house_", "_roof");
             set.village_mailbox = Fix(set.village_mailbox, V + "village_mailbox.png");
             set.village_mailbox_flag_down = Fix(set.village_mailbox_flag_down, V + "village_mailbox_flag_down.png");
             set.village_mailbox_flag_up = Fix(set.village_mailbox_flag_up, V + "village_mailbox_flag_up.png");

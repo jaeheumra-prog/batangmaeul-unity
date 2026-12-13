@@ -67,6 +67,50 @@
   "ui_menu_icon_talk": [
    48,
    48
+  ],
+  "ui_button_off": [
+   96,
+   48
+  ],
+  "ui_icon_close": [
+   14,
+   14
+  ],
+  "ui_icon_back": [
+   10,
+   14
+  ],
+  "ui_day_today": [
+   44,
+   36
+  ],
+  "ui_day_dot": [
+   8,
+   8
+  ],
+  "ui_chip": [
+   48,
+   28
+  ],
+  "ui_card": [
+   80,
+   64
+  ],
+  "ui_menu_icon_calendar": [
+   48,
+   48
+  ],
+  "ui_icon_check": [
+   40,
+   40
+  ],
+  "ui_swatch": [
+   24,
+   24
+  ],
+  "ui_swatch_ring": [
+   36,
+   36
   ]
  },
  "nine_slice_border_px": {
@@ -76,6 +120,10 @@
   "ui_button_on": 16,
   "ui_bubble": 16,
   "ui_nameplate": 12,
-  "ui_input": 12
+  "ui_input": 12,
+  "ui_button_off": 16,
+  "ui_day_today": 12,
+  "ui_chip": 12,
+  "ui_card": 24
  }
 }

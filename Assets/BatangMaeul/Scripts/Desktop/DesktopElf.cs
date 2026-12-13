@@ -274,7 +274,7 @@ namespace BatangMaeul
         void ComeOut(string line)
         {
             elf.SetCarry(null);
-            float x = Folded ? DoorX + 0.5f * MaeulSpace.UiScale : DoorX;
+            float x = Folded ? DoorX + 0.5f * MaeulSpace.ArtScale : DoorX;
             elf.ComeOutAt(x);
             if (!string.IsNullOrEmpty(line)) ElfSpeech.Say(line, 2f);
         }
@@ -322,7 +322,7 @@ namespace BatangMaeul
             tip = Vector2.zero;
             if (door == null || !door.enabled) return false;
             Vector2 top;
-            if (!MaeulPointer.ToGui(new Vector3(DoorX, FloorY + 0.58f * MaeulSpace.UiScale, 0f), out top)) return false;
+            if (!MaeulPointer.ToGui(new Vector3(DoorX, FloorY + 0.58f * MaeulSpace.ArtScale, 0f), out top)) return false;
             tip = new Vector2(top.x, top.y - 4f * MaeulGui.K);
             return true;
         }
@@ -353,7 +353,7 @@ namespace BatangMaeul
 
         Rect DoorWorldRect()
         {
-            float s = MaeulSpace.UiScale;
+            float s = MaeulSpace.ArtScale;
             float w = 0.40f * s, h = 0.56f * s;
             return new Rect(DoorX - w / 2f, FloorY, w, h);
         }
@@ -362,7 +362,7 @@ namespace BatangMaeul
         {
             if (door == null) return;
             door.transform.position = new Vector3(DoorX, FloorY, 0f);
-            door.transform.localScale = new Vector3(MaeulSpace.UiScale, MaeulSpace.UiScale, 1f);
+            door.transform.localScale = new Vector3(MaeulSpace.ArtScale, MaeulSpace.ArtScale, 1f);
             door.enabled = !Folded && !fullscreen;
             if (doorOpen != null) door.sprite = elf != null && elf.PassingDoor ? doorOpen : doorShut;
         }
@@ -380,7 +380,7 @@ namespace BatangMaeul
         void PlaceTabObstacle()
         {
             if (platforms == null) return;
-            float doorHalf = 0.40f * MaeulSpace.UiScale / 2f;
+            float doorHalf = 0.40f * MaeulSpace.ArtScale / 2f;
             FoldTab.KeepOut(DoorX - doorHalf, DoorX + doorHalf);   // 탭을 옮겨도 문과 겹치지 않게
             IVillageStrip v = MaeulLinks.Village;
             if (v == null || fullscreen) { platforms.SetObstacle(new Rect()); return; }

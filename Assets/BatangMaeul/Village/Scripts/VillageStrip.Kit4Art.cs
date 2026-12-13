@@ -40,10 +40,12 @@ namespace BatangMaeul.Village
 
         ElfArtPlayer AttachElfArt(Transform parent, MemberState member, float scale, string pose)
         {
-            ElfArtSet source = ElfArtSet.ForSlot(member == null ? 0 : member.Slot);
+            // 12/13 엘프 꾸미기: 고른 종류 + 고른 색 (모자, 고깔은 옷까지)
+            ElfArtSet source = member == null ? ElfArtSet.ForSlot(0) : ElfArtSet.ForMember(member);
             if (source == null) return null;
             Color color = member == null ? Color.white : member.HatColor;
             ElfArtPlayer player = ElfArtPlayer.Create(parent, VillageElfArt(source), color, color, 6);
+            player.SetColors(color, ElfKinds.TintsCloth(ElfKinds.Of(member)) ? (Color?)color : null);
             player.transform.localScale = Vector3.one * scale;
             player.Play(pose);
             player.SetLook(true, false, 1f);
@@ -101,7 +103,7 @@ namespace BatangMaeul.Village
 
         Rect BoardArtArea(Camera camera, float x0, float y0, float x1, float y1)
         {
-            float unit = MaeulSpace.UiScale / 200f;
+            float unit = MaeulSpace.ArtScale / 200f;
             Vector3 first = camera.WorldToScreenPoint(board.position + new Vector3((x0 - 88f) * unit, (168f - y0) * unit, 0f));
             Vector3 last = camera.WorldToScreenPoint(board.position + new Vector3((x1 - 88f) * unit, (168f - y1) * unit, 0f));
             return Rect.MinMaxRect(first.x, Screen.height - first.y, last.x, Screen.height - last.y);
@@ -155,6 +157,13 @@ namespace BatangMaeul.Village
                 NativeSprite("House Art", art, home, scale, 2, house.Root);
                 int kind = (slot % kitRoofHeights.Length + kitRoofHeights.Length) % kitRoofHeights.Length;
                 house.RoofHeight = kitRoofHeights[kind] * scale;
+                // 12/13 지붕 색 레이어 (흰·회색 그림에 내 색을 곱함). 통나무집은 지붕이 눈이라 문 리본 색이 바뀜
+                Sprite roof = villageArt == null ? null : Variant(villageArt.village_house_roofs, slot);
+                if (roof != null)
+                {
+                    house.Roof = NativeSprite("Roof Color", roof, home, scale, 3, house.Root);
+                    house.Roof.color = house.Member.HatColor;
+                }
             }
 
             house.UsesWindowOverlay = art != null && window != null;

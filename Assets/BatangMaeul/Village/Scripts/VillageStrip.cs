@@ -34,7 +34,7 @@ namespace BatangMaeul.Village
         public bool Folded { get { return folded; } }
         public float TopY { get { return folded ? MaeulSpace.GroundY : MaeulSpace.GroundY + StripHeight; } }
 
-        float StripHeight { get { return stripHeightPx * MaeulSpace.UiScale / MaeulSpace.PPU; } }
+        float StripHeight { get { return stripHeightPx * MaeulSpace.ArtScale / MaeulSpace.PPU; } }
         ITeamLink Team { get { return MaeulLinks.Team; } }
 
         class House
@@ -42,6 +42,8 @@ namespace BatangMaeul.Village
             public MemberState Member;
             public Transform Root;
             public SpriteRenderer Light, Flag, FlagDown, Box;
+            public SpriteRenderer Roof;        // 12/13 지붕 색 레이어 (내 색을 입힘)
+            public string LookSig;             // 12/13 엘프 종류·색이 바뀌었는지 알아보기용
             public Vector3 MailboxClickAnchor, BoxClickAnchor;
             public bool UsesWindowOverlay;
             public float RoofHeight;
@@ -88,7 +90,6 @@ namespace BatangMaeul.Village
         float messageUntil;
         static Sprite white;
         Texture2D foldedLight;
-        int? mailMenuRecipient;
         MailDraft mailDraft;
         GUIStyle mailInputStyle;
         bool mailImeActive;
@@ -101,21 +102,10 @@ namespace BatangMaeul.Village
         bool boardOpen;
         BoardForm boardForm;
         string boardDraft = "";
-        Vector2 boardScroll;
         DateTime boardDate;
-        string meetingMinutes = "30";
-        string meetingTime = "20:00";
-        string meetingEndTime = "20:30";
-        bool meetingByEndTime;
-        int meetingEndDayOffset;
-        DateTime meetingWeek;
-        Vector2 meetingFormScroll;
-        GUIStyle meetingPrimary, meetingChoice, meetingChip, meetingInput, meetingHeading, meetingLabel;
-        Texture2D meetingPrimaryBackground, meetingChoiceBackground, meetingSurface, meetingField;
         float nextDeadlineCheck, deadlineShoutUntil, meetingLettersUntil;
         string deadlineShout;
         Texture2D checkedNoticeIcon, meetingLetterIcon;
-        GUIStyle boardTextStyle;
         readonly HashSet<int> announcedMeetings = new HashSet<int>();
         readonly Dictionary<int, MeetingGuest> meetingGuests = new Dictionary<int, MeetingGuest>();
         readonly List<int> departingGuests = new List<int>();
@@ -144,9 +134,10 @@ namespace BatangMaeul.Village
                 "########", "##....##", "#.####.#", "#..##..#", "#......#", "########");
             meetingActors = new GameObject("Meeting Elves").transform;
             meetingActors.SetParent(transform, false);
-            Build(CurrentBounds(), MaeulSpace.UiScale);
+            Build(CurrentBounds(), MaeulSpace.ArtScale);
             foreach (Schedule schedule in Team.Schedules)
                 if (schedule.IsMeeting) announcedMeetings.Add(schedule.Id);
+            foreach (Notice notice in Team.Notices) announcedNotices.Add(notice.Id);
             Team.TeamChanged += OnRosterChanged;
             Team.MemberChanged += OnMemberChanged;
             Team.MailboxChanged += OnMailboxChanged;
@@ -164,10 +155,6 @@ namespace BatangMaeul.Village
             if (foldedLight != null) Destroy(foldedLight);
             if (checkedNoticeIcon != null) Destroy(checkedNoticeIcon);
             if (meetingLetterIcon != null) Destroy(meetingLetterIcon);
-            if (meetingPrimaryBackground != null) Destroy(meetingPrimaryBackground);
-            if (meetingChoiceBackground != null) Destroy(meetingChoiceBackground);
-            if (meetingSurface != null) Destroy(meetingSurface);
-            if (meetingField != null) Destroy(meetingField);
             DisposeDeliveryFeatures();
             DisposeVillageElfArt();
             if (Team == null) return;
@@ -190,15 +177,19 @@ namespace BatangMaeul.Village
             countdowns[member.Id] = member.StatusUntil;
             if (!houses.TryGetValue(member.Id, out House house)) return;
             house.Member = member;
+            // 12/13 엘프 꾸미기: 종류·색이 바뀌면 마을을 다시 그림 (지붕·확성기 엘프·회의 엘프)
+            if (house.LookSig != LookSig(member)) rosterDirty = true;
             Refresh(house);
         }
+
+        static string LookSig(MemberState m) { return ElfKinds.Of(m) + "/" + TeamColors.IndexOf(m); }
         void OnMailboxChanged(int memberId) { House h; if (houses.TryGetValue(memberId, out h)) Refresh(h); }
         void OnParcelChanged(Parcel p) { HandleParcelChange(p); }
 
         void OnMailArrived(Mail m)
         {
             AutoUnfold();
-            string item = m.Kind == "card" ? "엽서" : "쪽지";
+            const string item = "쪽지";   // 12/13 엽서 없앰 (예전에 온 엽서도 쪽지로)
             if (!houses.TryGetValue(m.FromId, out House sender) ||
                 !houses.TryGetValue(Team.MyId, out House recipient) || sender == recipient)
             {
@@ -213,10 +204,20 @@ namespace BatangMaeul.Village
             }));
         }
 
+        readonly HashSet<int> announcedNotices = new HashSet<int>();
+
         void OnNoticeChanged(Notice n)
         {
+            if (announcedNotices.Add(n.Id))
+            {
+                // 12/13: 새 공지 → 게시판 옆 엘프가 확성기로 알림 (공지 올리기 창 안내 문구와 같게)
+                deadlineShout = "공지: " + (n.Text.Length > 24 ? n.Text.Substring(0, 24) + "…" : n.Text);
+                deadlineShoutUntil = Time.realtimeSinceStartup + 4f;
+                if (megaphoneElf != null) megaphoneElf.gameObject.SetActive(true);
+                AutoUnfold();
+                return;
+            }
             Say("공지 확인 " + n.CheckedBy.Count + "/" + Team.Members.Count + ": " + n.Text);
-            AutoUnfold();
         }
 
         void OnScheduleChanged(Schedule s)
@@ -290,7 +291,7 @@ namespace BatangMaeul.Village
             Vector2 tip;
             if (MaeulLinks.ElfHead == null || !MaeulLinks.ElfHead(out tip))
             {
-                tip = new Vector2(g.x, Screen.height - g.y - 110f * MaeulSpace.UiScale);
+                tip = new Vector2(g.x, Screen.height - g.y - 110f * MaeulSpace.ArtScale);
                 if (houses.TryGetValue(Team.MyId, out House mine))
                 {
                     Vector3 roof = cam.WorldToScreenPoint(mine.Root.position + Vector3.up * mine.RoofHeight);
@@ -389,21 +390,19 @@ namespace BatangMaeul.Village
         IEnumerator WalkMailRoute(House sender, House recipient, string kind, Func<bool> deliver,
             Action onReturned = null, Mail openedMail = null, bool carryingParcel = false)
         {
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             Vector3 start = sender.Root.position + Vector3.up * (0.05f * scale);
             Vector3 deliverySpot = carryingParcel ? recipient.BoxClickAnchor : recipient.MailboxClickAnchor;
             Vector3 destination = new Vector3(deliverySpot.x, start.y, start.z);
             Transform walker = CreateWalkingElf(carryingParcel ? "Parcel Delivery Elf" : "Mail Delivery Elf",
                 sender.Member, start, scale, visualRoot, out Transform leftShoe, out Transform rightShoe);
-            bool isCard = kind == "card";
-            Color paperColor = carryingParcel ? new Color(0.78f, 0.45f, 0.25f) :
-                (isCard ? new Color(1f, 0.63f, 0.69f) : new Color(1f, 0.95f, 0.78f));
-            string itemKind = carryingParcel ? "box" : (isCard ? "card" : "note");
-            Sprite itemArt = ElfArtSet.ForSlot(sender.Member.Slot)?.Item(itemKind);
+            // 12/13 엽서 없앰 → 손에 드는 건 쪽지 아니면 택배 상자
+            Color paperColor = carryingParcel ? new Color(0.78f, 0.45f, 0.25f) : new Color(1f, 0.95f, 0.78f);
+            string itemKind = carryingParcel ? "box" : "note";
+            Sprite itemArt = ElfArtSet.ForMember(sender.Member)?.Item(itemKind);
             if (itemArt == null && villageArt != null)
-                itemArt = carryingParcel ? villageArt.village_parcel_box :
-                    (isCard ? villageArt.village_postcard : villageArt.village_letter);
-            string itemName = carryingParcel ? "Parcel Box" : (isCard ? "Postcard" : "Letter");
+                itemArt = carryingParcel ? villageArt.village_parcel_box : villageArt.village_letter;
+            string itemName = carryingParcel ? "Parcel Box" : "Letter";
             Vector3 itemAnchor = start + new Vector3(0.15f * scale, 0.22f * scale, 0f);
             SpriteRenderer paper = itemArt != null ? NativeSprite(itemName, itemArt, itemAnchor, scale, 10, walker) :
                 Quad(itemName, itemAnchor.x, itemAnchor.y, (carryingParcel ? 0.21f : 0.15f) * scale,
@@ -595,6 +594,7 @@ namespace BatangMaeul.Village
                 hs.Root.SetParent(visualRoot, false);
                 hs.Root.position = new Vector3(x, g, 0f);
                 BuildHouseArt(hs, s);
+                hs.LookSig = LookSig(m);
                 houses[m.Id] = hs;
                 if (!countdowns.ContainsKey(m.Id)) countdowns[m.Id] = m.StatusUntil;
                 Refresh(hs);
@@ -734,7 +734,7 @@ namespace BatangMaeul.Village
             flame.gameObject.SetActive(lit && art == null);
             flameCore.gameObject.SetActive(lit && art == null);
             if (!lit) return;
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             if (art != null)
             {
                 campfireArtwork.sprite = art;
@@ -771,7 +771,7 @@ namespace BatangMaeul.Village
 
         void AddMeetingGuest(House home, IDesktopElf desktopElf)
         {
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             Vector3 start = home.Root.position + Vector3.up * (0.08f * scale);
             MeetingGuest guest = new MeetingGuest
             {
@@ -786,7 +786,7 @@ namespace BatangMaeul.Village
 
         Vector3 MeetingSeat(int seat)
         {
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             return plaza.position + new Vector3(seatOffsets[seat] * scale, (seat == 2 ? 0.48f : 0.10f) * scale, 0f);
         }
 
@@ -822,7 +822,7 @@ namespace BatangMaeul.Village
             {
                 if (houses.TryGetValue(id, out House home))
                 {
-                    float scale = MaeulSpace.UiScale;
+                    float scale = MaeulSpace.ArtScale;
                     Vector3 door = home.Root.position + Vector3.up * (0.08f * scale);
                     yield return WalkBetween(guest.Walker, guest.LeftShoe, guest.RightShoe, guest.Walker.position, door, scale, enteringHome: true);
                 }
@@ -843,7 +843,7 @@ namespace BatangMaeul.Village
         void DrawMeetingPlaza(Camera camera)
         {
             if (plaza == null) return;
-            Vector3 screen = camera.WorldToScreenPoint(plaza.position + Vector3.up * MaeulSpace.UiScale);
+            Vector3 screen = camera.WorldToScreenPoint(plaza.position + Vector3.up * MaeulSpace.ArtScale);
             float y = Screen.height - screen.y;
             if (activeMeeting == null)
             {
@@ -913,7 +913,7 @@ namespace BatangMaeul.Village
         {
             // 배달 중인 엘프가 사라지지 않도록 복귀한 뒤 새 작업 영역에 맞춘다.
             Rect bounds = CurrentBounds();
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             if (!mailDeliveryInProgress && !mailReadInProgress && !parcelWalkRequested && activeMailWalks == 0 && plazaWalks == 0 &&
                 (rosterDirty || bounds != drawnBounds || !Mathf.Approximately(scale, drawnScale)))
                 Build(bounds, scale);
@@ -1001,6 +1001,7 @@ namespace BatangMaeul.Village
             h.Flag.enabled = Team.UnreadCount(h.Member.Id) > 0;
             if (h.FlagDown != null) h.FlagDown.enabled = !h.Flag.enabled;
             h.Box.enabled = CountWaitingParcels(h.Member.Id) > 0;
+            if (h.Roof != null) h.Roof.color = h.Member.HatColor;
         }
 
         void Say(string text) { message = text; messageUntil = Time.realtimeSinceStartup + 4f; Debug.Log("[마을] " + text); }
@@ -1081,7 +1082,7 @@ namespace BatangMaeul.Village
             const int slots = 5;
             const float spacing = 7f;
             const float arrowSize = 12f;
-            float diameter = Mathf.Clamp(10f * MaeulSpace.UiScale, 10f, 14f);
+            float diameter = Mathf.Clamp(10f * MaeulSpace.ArtScale, 10f, 14f);
             float groupWidth = arrowSize + spacing + slots * diameter + (slots - 1) * spacing;
             float startX = tab.center.x - groupWidth / 2f;
             float dotY = tab.center.y - diameter / 2f;
@@ -1115,16 +1116,16 @@ namespace BatangMaeul.Village
 
         void DrawFoldTabArt(Rect tab)
         {
-            // 탭 조각은 원래(2배) 크기 그대로 → 100%: 80×24. 배율 150% 이상(K=2)이면 두 배로
+            // 12/13: 탭 그림 1px = 화면 ts px (화면 크기 기준 ArtScale, 1920×1080 보통이면 1.25 → 100×30)
             GUI.DrawTexture(tab, MaeulGui.FoldTabTex);
-            int K = MaeulGui.K;
+            float K = tab.height / Mathf.Max(1f, MaeulGui.FoldTabTex.height);
             float midY = tab.y + 14f * K;                     // 눈 덮개 아래 나무판 가운데 (화살표)
             if (!folded)
             {
                 Texture2D down = MaeulGui.ArrowDown;
                 if (down != null)
                 {
-                    float w = down.width * K, h = down.height * K;
+                    float w = Mathf.Round(down.width * K), h = Mathf.Round(down.height * K);
                     GUI.DrawTexture(new Rect(Mathf.Round(tab.center.x - w / 2f), Mathf.Round(midY - h / 2f), w, h), down);
                 }
                 HandleTabPress(tab);
@@ -1134,17 +1135,17 @@ namespace BatangMaeul.Village
             Texture2D up = MaeulGui.ArrowUp;
             if (up != null)
             {
-                float w = up.width * K, h = up.height * K;
-                GUI.DrawTexture(new Rect(Mathf.Round(tab.center.x - w / 2f), tab.y - 6f * K - h, w, h), up);
+                float w = Mathf.Round(up.width * K), h = Mathf.Round(up.height * K);
+                GUI.DrawTexture(new Rect(Mathf.Round(tab.center.x - w / 2f), Mathf.Round(tab.y - 6f * K - h), w, h), up);
             }
 
-            // 팀원 불빛 점 5개: 흰 점(ui_status_dot)에 상태 색을 입힘, 꺼져 있으면(자리 비움·오프라인) 회색
+            // 팀원 불빛 점 5개: 흰 점(ui_status_dot)에 팀원 색(12/13 꾸미기에서 고른 색)을 입힘, 불이 꺼져 있으면(자리 비움·오프라인) 회색
             Texture2D dot = MaeulGui.StatusDot != null ? MaeulGui.StatusDot : foldedLight;
             if (dot != null)
             {
                 const int slots = 5;
-                float size = (MaeulGui.StatusDot != null ? dot.width : 12f) * K;
-                float pitch = size + 1f * K;
+                float size = Mathf.Round((MaeulGui.StatusDot != null ? dot.width : 12f) * K);
+                float pitch = size + Mathf.Max(1f, Mathf.Round(1f * K));
                 float startX = Mathf.Round(tab.center.x - pitch * (slots - 1) / 2f - size / 2f);
                 float y = Mathf.Round(midY + 1f * K - size / 2f);   // 점은 1px 아래 (눈 덮개에 안 걸리게)
                 IReadOnlyList<MemberState> members = Team.Members;
@@ -1156,7 +1157,7 @@ namespace BatangMaeul.Village
                     if (index < members.Count)
                     {
                         StatusStyle status = StatusStyle.Get(members[index].Status);
-                        if (members[index].Online && status.HasLight) light = status.Light;
+                        if (members[index].Online && status.HasLight) light = members[index].HatColor;
                     }
                     GUI.color = originalColor * light;
                     GUI.DrawTexture(new Rect(startX + index * pitch, y, size, size), dot);
@@ -1236,10 +1237,7 @@ namespace BatangMaeul.Village
                     Mathf.Min(house.yMin, y - 10f), Mathf.Max(house.xMax, x + 9f),
                     Mathf.Max(house.yMax, y + 10f));
                 if (GUI.Button(mailboxArea, new GUIContent("", "내 우편함 읽기"), GUIStyle.none))
-                {
-                    mailMenuRecipient = null;
                     ReadOldestMail(ownHouse);
-                }
                 GUI.Label(new Rect(house.center.x - 18f, house.center.y - 8f, 36f, 18f), "읽기", MaeulGui.Tag);
             }
 
@@ -1255,37 +1253,9 @@ namespace BatangMaeul.Village
             GUI.Label(new Rect(bubbleX, Mathf.Max(4f, y - height - 50f), width, height), text, mailReadingStyle);
         }
 
-        void DrawHouseMailMenu(Camera camera)
-        {
-            foreach (House house in houses.Values)
-            {
-                if (house.Member.IsMe) continue;
-                Rect houseRect = HouseScreenRect(camera, house);
-                if (GUI.Button(houseRect, GUIContent.none, GUIStyle.none))
-                    mailMenuRecipient = mailMenuRecipient == house.Member.Id ? null : (int?)house.Member.Id;
-            }
-
-            if (!mailMenuRecipient.HasValue ||
-                !houses.TryGetValue(mailMenuRecipient.Value, out House selected)) return;
-
-            Rect anchor = HouseScreenRect(camera, selected);
-            const float width = 210f;
-            Rect menu = new Rect(Mathf.Clamp(anchor.center.x - width / 2f, 4f, Mathf.Max(4f, Screen.width - width - 4f)),
-                Mathf.Max(4f, anchor.y - 134f), width, 66f);
-            GUI.Box(menu, "", MaeulGui.Window);
-            GUI.Label(new Rect(menu.x + 9f, menu.y + 5f, width - 18f, 22f),
-                selected.Member.Name + "에게", MaeulGui.Label);
-            if (GUI.Button(new Rect(menu.x + 7f, menu.y + 31f, 83f, 28f), "쪽지 쓰기", MaeulGui.Button))
-                OpenMailComposer(selected.Member.Id, "note");
-            if (GUI.Button(new Rect(menu.x + 94f, menu.y + 31f, 83f, 28f), "엽서 쓰기", MaeulGui.Button))
-                OpenMailComposer(selected.Member.Id, "card");
-            if (GUI.Button(new Rect(menu.x + 181f, menu.y + 31f, 22f, 28f), "×", MaeulGui.Button))
-                mailMenuRecipient = null;
-        }
-
         static Rect HouseScreenRect(Camera camera, House house)
         {
-            float scale = MaeulSpace.UiScale;
+            float scale = MaeulSpace.ArtScale;
             Vector3 bottomLeft = camera.WorldToScreenPoint(house.Root.position + new Vector3(-0.42f * scale, 0f, 0f));
             Vector3 topRight = camera.WorldToScreenPoint(house.Root.position + new Vector3(0.42f * scale, house.RoofHeight, 0f));
             return Rect.MinMaxRect(bottomLeft.x, Screen.height - topRight.y, topRight.x,
@@ -1294,8 +1264,7 @@ namespace BatangMaeul.Village
 
         void OpenMailComposer(int recipientId, string kind)
         {
-            mailMenuRecipient = null;
-            mailDraft = new MailDraft { RecipientId = recipientId, Kind = kind };
+            mailDraft = new MailDraft { RecipientId = recipientId, Kind = "note" };   // 12/13 엽서 없앰 → 늘 쪽지
             focusMailInput = true;
             SyncMailIme();
         }
@@ -1317,71 +1286,6 @@ namespace BatangMaeul.Village
             if (needsIme) focusMailInput = true;
         }
 
-        void SelectNextMailRecipient()
-        {
-            IReadOnlyList<MemberState> members = Team.Members;
-            int currentIndex = -1;
-            for (int index = 0; index < members.Count; index++)
-            {
-                if (members[index].Id == mailDraft.RecipientId) currentIndex = index;
-            }
-            for (int offset = 1; offset <= members.Count; offset++)
-            {
-                MemberState member = members[(currentIndex + offset) % members.Count];
-                if (member.IsMe || !houses.ContainsKey(member.Id)) continue;
-                mailDraft.RecipientId = member.Id;
-                break;
-            }
-        }
-
-        void DrawMailComposer()
-        {
-            const int maxCharacters = 100;
-            const string inputName = "VillageMailText";
-            if (mailInputStyle == null)
-                mailInputStyle = new GUIStyle(MaeulGui.InputBox) { wordWrap = true };
-
-            float width = Mathf.Min(400f, Screen.width - 16f);
-            const float height = 242f;
-            if (width < 160f || Screen.height < height) return;
-            Rect panel = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-            GUI.Box(panel, "", MaeulGui.Window);
-
-            float x = panel.x + 12f;
-            float y = panel.y;
-            GUI.Label(new Rect(x, y + 4f, width - 24f, 22f),
-                mailDraft.Kind == "card" ? "엽서 쓰기" : "쪽지 쓰기", MaeulGui.Label);
-            bool hasRecipient = houses.TryGetValue(mailDraft.RecipientId, out House recipient);
-            string recipientName = hasRecipient ? recipient.Member.Name : "선택해 주세요";
-            if (GUI.Button(new Rect(x, y + 28f, width - 24f, 26f),
-                "받는 사람  " + recipientName + "  ▸", MaeulGui.Button))
-                SelectNextMailRecipient();
-
-            if (GUI.Button(new Rect(x, y + 60f, width - 24f, 26f),
-                mailDraft.Kind == "card" ? "종류  엽서  ▸" : "종류  쪽지  ▸", MaeulGui.Button))
-                mailDraft.Kind = mailDraft.Kind == "card" ? "note" : "card";
-
-            GUI.SetNextControlName(inputName);
-            mailDraft.Text = GUI.TextArea(new Rect(x, y + 92f, width - 24f, 76f), mailDraft.Text, mailInputStyle);
-            if (focusMailInput && Event.current.type == EventType.Repaint)
-            {
-                GUI.FocusControl(inputName);
-                focusMailInput = false;
-            }
-            int length = mailDraft.Text.Length;
-            string counter = length + "/" + maxCharacters;
-            if (length > maxCharacters) counter += "  ·  100자 이내로 줄여 주세요.";
-            GUI.Label(new Rect(x, y + 174f, width - 24f, 24f), counter, MaeulGui.Label);
-
-            bool wasEnabled = GUI.enabled;
-            GUI.enabled = wasEnabled && hasRecipient && !string.IsNullOrWhiteSpace(mailDraft.Text) && length <= maxCharacters;
-            bool send = GUI.Button(new Rect(panel.xMax - 152f, y + 204f, 68f, 27f), "보내기", MaeulGui.Button);
-            GUI.enabled = wasEnabled;
-            bool cancel = GUI.Button(new Rect(panel.xMax - 78f, y + 204f, 66f, 27f), "취소", MaeulGui.Button);
-            if (cancel || (send && TryStartMailDelivery(mailDraft.RecipientId, mailDraft.Kind, mailDraft.Text)))
-                CloseMailComposer();
-        }
-
         void DrawHouseLabels(Camera camera)
         {
             Notice latest = LatestNotice();
@@ -1389,7 +1293,7 @@ namespace BatangMaeul.Village
             foreach (House house in houses.Values)
             {
                 Vector3 roof = camera.WorldToScreenPoint(house.Root.position +
-                    Vector3.up * (house.RoofHeight - 0.025f * MaeulSpace.UiScale));
+                    Vector3.up * (house.RoofHeight - 0.025f * MaeulSpace.ArtScale));
                 float leftEdge = 0f;
                 float rightEdge = Screen.width;
                 foreach (House neighbor in houses.Values)
@@ -1418,12 +1322,19 @@ namespace BatangMaeul.Village
                     float statusTop = bottom - statusSize.y;
                     float nameTop = statusTop - nameSize.y;
                     DrawCenteredTag(name, nameSize, centerX, nameTop, width, MaeulGui.Tag);
-                    float iconStart = Mathf.Clamp(centerX + 16f, 0f, Mathf.Max(0f, width - 28f));
+                    float cs = MaeulGui.IconCheck != null ? MaeulGui.IconCheck.width : 12f;
+                    float iconStart = Mathf.Clamp(centerX + 16f, 0f, Mathf.Max(0f, width - cs - 16f));
+                    float letterX = iconStart;
                     if (latest != null && latest.CheckedBy.Contains(house.Member.Id))
-                        GUI.DrawTexture(new Rect(iconStart, bottom + 5f, 12f, 12f),
-                            villageArt != null && villageArt.icon_check != null ? villageArt.icon_check : checkedNoticeIcon);
+                    {
+                        letterX = iconStart + cs + 2f;
+                        // 12/13: 공지 확인 체크는 짙은 외곽선 판(ui_icon_check, 20×20)
+                        Texture2D check = MaeulGui.IconCheck != null ? MaeulGui.IconCheck :
+                            villageArt != null && villageArt.icon_check != null ? villageArt.icon_check : checkedNoticeIcon;
+                        GUI.DrawTexture(new Rect(iconStart, bottom + 3f, cs, cs), check);
+                    }
                     if (showMeetingLetter)
-                        GUI.DrawTexture(new Rect(iconStart + 14f, bottom + 5f, 12f, 10f), meetingLetterIcon);
+                        GUI.DrawTexture(new Rect(letterX, bottom + 5f, 12f, 10f), meetingLetterIcon);
 
                     Texture2D icon = villageArt == null ? null : villageArt.StatusIcon(status);
                     if (icon != null || statusIcons.TryGetValue(status ?? string.Empty, out icon))
@@ -1479,15 +1390,15 @@ namespace BatangMaeul.Village
             if (board == null) return;
             bool artBoard = villageArt != null && villageArt.village_board != null;
             float labelHeight = artBoard ? 0.96f : 0.68f;
-            Vector3 screen = camera.WorldToScreenPoint(board.position + Vector3.up * (labelHeight * MaeulSpace.UiScale));
+            Vector3 screen = camera.WorldToScreenPoint(board.position + Vector3.up * (labelHeight * MaeulSpace.ArtScale));
             float y = Screen.height - screen.y;
             bool open = GUI.Button(new Rect(screen.x - 48f, y - 12f, 96f, 28f), "팀 게시판", MaeulGui.Button);
             if (artBoard)
                 open |= GUI.Button(BoardArtArea(camera, 0f, 36f, 176f, 152f), GUIContent.none, GUIStyle.none);
             if (open)
             {
-                mailMenuRecipient = null;
                 boardOpen = true;
+                SetBoardForm(BoardForm.None);
             }
 
             Schedule deadline = null;
@@ -1529,359 +1440,6 @@ namespace BatangMaeul.Village
             DrawCenteredTag(summary, size, centerX, y, Screen.width, MaeulGui.Tag);
         }
 
-        void SetBoardForm(BoardForm form)
-        {
-            boardForm = form;
-            boardDraft = "";
-            boardDate = DateTime.Today;
-            if (form == BoardForm.Meeting)
-            {
-                DateTime now = DateTime.Now;
-                DateTime next = now.Date.AddMinutes((Math.Floor(now.TimeOfDay.TotalMinutes / 30) + 1) * 30);
-                boardDate = next.Date;
-                meetingWeek = DateTime.Today;
-                meetingTime = next.ToString("HH:mm");
-                meetingMinutes = "30";
-                meetingEndTime = next.AddMinutes(30).ToString("HH:mm");
-                meetingEndDayOffset = (next.AddMinutes(30).Date - next.Date).Days;
-                meetingByEndTime = false;
-                meetingFormScroll = Vector2.zero;
-            }
-            GUI.FocusControl(null);
-            SyncMailIme();
-        }
-
-        void DrawBoardWindow()
-        {
-            float width = Mathf.Min(500f, Screen.width - 20f);
-            bool choosingMeeting = boardForm == BoardForm.Meeting;
-            float height = Mathf.Min(choosingMeeting ? 510f : 440f, Screen.height - 20f);
-            if (width < 260f || height < 270f) return;
-            Rect panel = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-            if (choosingMeeting)
-            {
-                DrawMeetingForm(panel);
-                return;
-            }
-            GUI.Box(panel, "", MaeulGui.Window);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 7f, width - 90f, 24f), "팀 게시판", MaeulGui.Header);
-            if (GUI.Button(new Rect(panel.xMax - 61f, panel.y + 5f, 52f, 28f), "닫기", MaeulGui.Button))
-            {
-                boardOpen = false;
-                SetBoardForm(BoardForm.None);
-            }
-
-            if (boardTextStyle == null)
-                boardTextStyle = new GUIStyle(MaeulGui.Label) { richText = false };
-            if (!boardOpen) return;
-            GUILayout.BeginArea(new Rect(panel.x + 12f, panel.y + 39f, width - 24f, height - 50f));
-            boardScroll = GUILayout.BeginScrollView(boardScroll);
-            if (boardForm == BoardForm.None) DrawBoardEntries();
-            else DrawBoardForm();
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-
-        void DrawBoardEntries()
-        {
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("공지 올리기", MaeulGui.Button)) SetBoardForm(BoardForm.Notice);
-            if (GUILayout.Button("마감 추가", MaeulGui.Button)) SetBoardForm(BoardForm.Deadline);
-            if (GUILayout.Button("회의 잡기", MaeulGui.Button)) SetBoardForm(BoardForm.Meeting);
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(8f);
-            GUILayout.Label("공지", MaeulGui.Header);
-            List<Notice> notices = new List<Notice>(Team.Notices);
-            notices.Sort(CompareNotices);
-            if (notices.Count == 0) GUILayout.Label("올라온 공지가 없어요.", boardTextStyle);
-            foreach (Notice notice in notices)
-            {
-                string author = Team.GetMember(notice.AuthorId)?.Name ?? "팀원";
-                GUILayout.Label(notice.Text, boardTextStyle);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"{author} · 확인 {notice.CheckedBy.Count}/{Team.Members.Count}", MaeulGui.Small);
-                if (!notice.CheckedBy.Contains(Team.MyId) &&
-                    GUILayout.Button("확인했어요", MaeulGui.Button, GUILayout.Width(96f)))
-                    Team.CheckNotice(notice.Id);
-                GUILayout.EndHorizontal();
-                GUILayout.Space(5f);
-            }
-
-            GUILayout.Space(8f);
-            GUILayout.Label("마감 · 회의 일정", MaeulGui.Header);
-            List<Schedule> schedules = new List<Schedule>(Team.Schedules);
-            schedules.Sort((a, b) => a.StartAt.CompareTo(b.StartAt));
-            bool hasUpcoming = false;
-            foreach (Schedule schedule in schedules)
-            {
-                int days = (schedule.StartAt.Date - DateTime.Today).Days;
-                if (schedule.Kind == "deadline" && days >= 0)
-                    GUILayout.Label($"{DeadlineLabel(days)}  {schedule.Title} · {schedule.StartAt:M/d}", boardTextStyle);
-                else if (schedule.IsMeeting && schedule.EndAt > DateTime.Now)
-                    GUILayout.Label($"회의  {schedule.Title} · {schedule.StartAt:M/d HH:mm} ({schedule.DurationMin}분)", boardTextStyle);
-                else continue;
-                hasUpcoming = true;
-            }
-            if (!hasUpcoming) GUILayout.Label("다가오는 일정이 없어요.", boardTextStyle);
-        }
-
-        void DrawBoardForm()
-        {
-            bool notice = boardForm == BoardForm.Notice;
-            if (mailInputStyle == null)
-                mailInputStyle = new GUIStyle(MaeulGui.InputBox) { wordWrap = true };
-            GUILayout.Label(notice ? "공지 내용" : "마감 제목", MaeulGui.Header);
-            boardDraft = GUILayout.TextArea(boardDraft, mailInputStyle, GUILayout.Height(notice ? 78f : 36f));
-            const int limit = 100;
-            GUILayout.Label(boardDraft.Length + "/" + limit +
-                (boardDraft.Length > limit ? "  ·  100자 이내로 줄여 주세요." : ""), boardTextStyle);
-
-            if (!notice)
-            {
-                GUILayout.Label($"날짜  {boardDate:M/d (ddd)}", boardTextStyle);
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("오늘", MaeulGui.Button)) boardDate = DateTime.Today;
-                if (GUILayout.Button("내일", MaeulGui.Button)) boardDate = DateTime.Today.AddDays(1);
-                if (GUILayout.Button("+1일", MaeulGui.Button)) boardDate = boardDate.AddDays(1);
-                GUILayout.EndHorizontal();
-            }
-            bool past = !notice && boardDate < DateTime.Today;
-            if (past) GUILayout.Label("지나지 않은 날짜를 골라 주세요.", boardTextStyle);
-            GUILayout.BeginHorizontal();
-            bool wasEnabled = GUI.enabled;
-            GUI.enabled = wasEnabled && !past && !string.IsNullOrWhiteSpace(boardDraft) && boardDraft.Length <= limit;
-            bool save = GUILayout.Button("등록", MaeulGui.Button);
-            GUI.enabled = wasEnabled;
-            bool cancel = GUILayout.Button("취소", MaeulGui.Button);
-            GUILayout.EndHorizontal();
-            if (save)
-            {
-                if (notice) Team.PostNotice(boardDraft.Trim());
-                else Team.AddSchedule("deadline", boardDraft.Trim(), boardDate, 0);
-            }
-            if (save || cancel) SetBoardForm(BoardForm.None);
-        }
-
-        void EnsureMeetingStyles()
-        {
-            if (meetingPrimary != null) return;
-
-            Color ink = new Color(0.12f, 0.17f, 0.25f);
-            Color accent = new Color(0.14f, 0.34f, 0.62f);
-            meetingSurface = MaeulGui.Solid(new Color(0.98f, 0.985f, 0.995f));
-            meetingField = MaeulGui.Solid(new Color(0.90f, 0.93f, 0.96f));
-            meetingPrimaryBackground = MaeulGui.Solid(accent);
-            meetingChoiceBackground = MaeulGui.Solid(new Color(0.80f, 0.88f, 0.99f));
-
-            meetingLabel = new GUIStyle(MaeulGui.Label) { fontSize = 13, richText = false, wordWrap = false };
-            meetingLabel.normal.textColor = ink;
-            meetingHeading = new GUIStyle(meetingLabel) { fontSize = 22, fontStyle = FontStyle.Bold };
-
-            meetingChip = new GUIStyle(MaeulGui.Button) { fixedHeight = 0f };
-            meetingChip.normal.background = meetingField;
-            meetingChip.hover.background = meetingChoiceBackground;
-            meetingChip.active.background = meetingChoiceBackground;
-            meetingChip.normal.textColor = ink;
-            meetingChip.hover.textColor = ink;
-            meetingChip.active.textColor = ink;
-
-            meetingChoice = new GUIStyle(meetingChip);
-            meetingChoice.normal.background = meetingChoiceBackground;
-            meetingChoice.normal.textColor = accent;
-            meetingChoice.fontStyle = FontStyle.Bold;
-
-            meetingPrimary = new GUIStyle(meetingChip) { fontSize = 15, fontStyle = FontStyle.Bold };
-            meetingPrimary.normal.background = meetingPrimaryBackground;
-            meetingPrimary.hover.background = meetingPrimaryBackground;
-            meetingPrimary.active.background = meetingPrimaryBackground;
-            meetingPrimary.normal.textColor = Color.white;
-            meetingPrimary.hover.textColor = Color.white;
-            meetingPrimary.active.textColor = Color.white;
-
-            meetingInput = new GUIStyle(GUI.skin.textField)
-            {
-                font = MaeulGui.Label.font,
-                fontSize = 14,
-                alignment = TextAnchor.MiddleLeft,
-                padding = new RectOffset(10, 10, 4, 4)
-            };
-            meetingInput.normal.background = meetingField;
-            meetingInput.focused.background = meetingChoiceBackground;
-            meetingInput.hover.background = meetingField;
-            meetingInput.normal.textColor = ink;
-            meetingInput.focused.textColor = ink;
-            meetingInput.hover.textColor = ink;
-            meetingInput.active.textColor = ink;
-
-            // 12/11 UI 2차: 단색 배경에 버튼 그림 테두리(9-slice)가 남지 않게, 글자는 갈무리11 격자(12px)에 맞춤
-            foreach (GUIStyle st in new[] { meetingChip, meetingChoice, meetingPrimary, meetingInput })
-                st.border = new RectOffset(0, 0, 0, 0);
-            foreach (GUIStyle st in new[] { meetingLabel, meetingHeading, meetingChip, meetingChoice, meetingPrimary, meetingInput })
-            {
-                MaeulGui.Pixelize(st);
-                st.clipping = TextClipping.Overflow;
-            }
-        }
-
-        void DrawMeetingForm(Rect panel)
-        {
-            EnsureMeetingStyles();
-            GUI.DrawTexture(panel, meetingSurface);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 13f, panel.width - 95f, 34f), "회의 잡기", meetingHeading);
-            if (GUI.Button(new Rect(panel.xMax - 72f, panel.y + 14f, 54f, 29f), "취소", meetingChip))
-            {
-                SetBoardForm(BoardForm.None);
-                return;
-            }
-
-            float width = panel.width - 49f;
-            Rect body = new Rect(panel.x + 18f, panel.y + 56f, panel.width - 35f, panel.height - 146f);
-            meetingFormScroll = GUI.BeginScrollView(body, meetingFormScroll, new Rect(0f, 0f, width, 345f));
-            GUI.Label(new Rect(0f, 0f, width, 22f), "회의 제목", meetingLabel);
-            boardDraft = GUI.TextField(new Rect(0f, 24f, width, 34f), boardDraft, meetingInput);
-
-            string range = $"{meetingWeek:M/d}–{meetingWeek.AddDays(6):M/d}";
-            GUI.Label(new Rect(0f, 69f, width - 65f, 24f), "회의 날짜  ·  " + range, meetingLabel);
-            if (GUI.Button(new Rect(width - 63f, 67f, 28f, 28f), "‹", meetingChip))
-            {
-                DateTime previous = meetingWeek.AddDays(-7);
-                meetingWeek = previous < DateTime.Today ? DateTime.Today : previous;
-            }
-            if (GUI.Button(new Rect(width - 30f, 67f, 28f, 28f), "›", meetingChip))
-                meetingWeek = meetingWeek.AddDays(7);
-
-            float dayWidth = (width - 24f) / 7f;
-            for (int index = 0; index < 7; index++)
-            {
-                DateTime date = meetingWeek.AddDays(index);
-                if (GUI.Button(new Rect(index * (dayWidth + 4f), 100f, dayWidth, 32f), date.ToString("d일"),
-                    boardDate == date ? meetingChoice : meetingChip))
-                    boardDate = date;
-            }
-
-            GUI.Label(new Rect(0f, 145f, width, 22f), "시작 시각", meetingLabel);
-            meetingTime = GUI.TextField(new Rect(0f, 170f, 90f, 32f), meetingTime, 5, meetingInput);
-            if (GUI.Button(new Rect(96f, 170f, 55f, 32f), "−30분", meetingChip)) MoveMeetingTime(-30);
-            if (GUI.Button(new Rect(156f, 170f, 55f, 32f), "+30분", meetingChip)) MoveMeetingTime(30);
-
-            GUI.Label(new Rect(0f, 214f, width, 22f), "회의 종료", meetingLabel);
-            float half = (width - 5f) / 2f;
-            if (GUI.Button(new Rect(0f, 239f, half, 32f), "길이로 지정",
-                meetingByEndTime ? meetingChip : meetingChoice)) SetMeetingEndMode(false);
-            if (GUI.Button(new Rect(half + 5f, 239f, half, 32f), "시각으로 지정",
-                meetingByEndTime ? meetingChoice : meetingChip)) SetMeetingEndMode(true);
-
-            if (meetingByEndTime)
-            {
-                meetingEndTime = GUI.TextField(new Rect(0f, 279f, 90f, 32f), meetingEndTime, 5, meetingInput);
-                string endDay = meetingEndDayOffset == 0 ? "시작한 날" : meetingEndDayOffset == 1
-                    ? "다음 날" : $"+{meetingEndDayOffset}일";
-                if (GUI.Button(new Rect(96f, 279f, 112f, 32f), endDay + " ▸", meetingChip))
-                    meetingEndDayOffset = meetingEndDayOffset == 0 ? 1 : 0;
-                GUI.Label(new Rect(0f, 316f, width, 22f), "자정을 넘기면 ‘다음 날’을 선택해요.", meetingLabel);
-            }
-            else
-            {
-                meetingMinutes = GUI.TextField(new Rect(0f, 279f, 75f, 32f), meetingMinutes, meetingInput);
-                GUI.Label(new Rect(82f, 285f, 28f, 22f), "분", meetingLabel);
-                float presetWidth = (width - 120f) / 3f;
-                for (int index = 0; index < 3; index++)
-                {
-                    string preset = ((index + 1) * 30).ToString();
-                    if (GUI.Button(new Rect(112f + index * (presetWidth + 4f), 279f, presetWidth, 32f), preset,
-                        meetingMinutes == preset ? meetingChoice : meetingChip))
-                        meetingMinutes = preset;
-                }
-            }
-            GUI.EndScrollView();
-
-            bool validStart = TryMeetingStart(out DateTime start);
-            bool validDuration = TryMeetingDuration(start, out int duration);
-            bool future = validStart && start > DateTime.Now;
-            string summary;
-            if (!validStart) summary = "시작 시각을 19:30처럼 입력해 주세요.";
-            else if (!future) summary = "지나지 않은 시작 시각을 골라 주세요.";
-            else if (!validDuration) summary = meetingByEndTime
-                ? "시작보다 늦은 종료 시각을 입력해 주세요." : "회의 길이를 1분 이상 입력해 주세요.";
-            else if (boardDraft.Length > 100) summary = "회의 제목은 100자까지 입력할 수 있어요.";
-            else
-            {
-                DateTime end = start.AddMinutes(duration);
-                string endLabel = end.ToString(end.Date == start.Date ? "HH:mm" : "M/d HH:mm");
-                summary = $"{start:M/d HH:mm} – {endLabel} · {duration}분";
-            }
-            GUI.Label(new Rect(panel.x + 18f, panel.yMax - 81f, panel.width - 36f, 24f), summary, meetingLabel);
-
-            bool wasEnabled = GUI.enabled;
-            GUI.enabled = wasEnabled && future && validDuration &&
-                !string.IsNullOrWhiteSpace(boardDraft) && boardDraft.Length <= 100;
-            bool save = GUI.Button(new Rect(panel.x + 18f, panel.yMax - 53f, panel.width - 36f, 40f),
-                "회의 등록", meetingPrimary);
-            GUI.enabled = wasEnabled;
-            if (!save) return;
-            Team.AddSchedule("meeting", boardDraft.Trim(), start, duration);
-            SetBoardForm(BoardForm.None);
-        }
-
-        static readonly string[] meetingTimeFormats = { "H:mm", "HH:mm" };
-
-        static bool TryReadMeetingTime(string value, out DateTime time)
-        {
-            return DateTime.TryParseExact(value.Trim(), meetingTimeFormats,
-                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out time);
-        }
-
-        bool TryMeetingStart(out DateTime start)
-        {
-            bool valid = TryReadMeetingTime(meetingTime, out DateTime time);
-            start = boardDate.Date + time.TimeOfDay;
-            return valid;
-        }
-
-        bool TryMeetingDuration(DateTime start, out int minutes)
-        {
-            minutes = 0;
-            if (!meetingByEndTime)
-                return int.TryParse(meetingMinutes, out minutes) && minutes > 0 &&
-                    minutes <= (DateTime.MaxValue - start).TotalMinutes;
-            if (!TryReadMeetingTime(meetingEndTime, out DateTime time)) return false;
-
-            DateTime end = start.Date.AddDays(meetingEndDayOffset) + time.TimeOfDay;
-            double interval = (end - start).TotalMinutes;
-            if (interval < 1d || interval > int.MaxValue) return false;
-            minutes = (int)interval;
-            return true;
-        }
-
-        void SetMeetingEndMode(bool useEndTime)
-        {
-            if (useEndTime == meetingByEndTime) return;
-            if (TryMeetingStart(out DateTime start) && TryMeetingDuration(start, out int minutes))
-            {
-                if (useEndTime)
-                {
-                    DateTime end = start.AddMinutes(minutes);
-                    meetingEndTime = end.ToString("HH:mm");
-                    meetingEndDayOffset = (end.Date - start.Date).Days;
-                }
-                else
-                    meetingMinutes = minutes.ToString();
-            }
-            meetingByEndTime = useEndTime;
-        }
-
-        void MoveMeetingTime(int minutes)
-        {
-            if (!TryMeetingStart(out DateTime start)) start = boardDate.AddHours(20);
-            DateTime next = start.AddMinutes(minutes);
-            if (next.Date < DateTime.Today) return;
-            boardDate = next.Date;
-            if (boardDate < meetingWeek || boardDate >= meetingWeek.AddDays(7))
-                meetingWeek = boardDate;
-            meetingTime = next.ToString("HH:mm");
-        }
-
         // ───────────── 이름표·접기 탭·받는 사람 고르기 (임시 IMGUI) ─────────────
         void OnGUI()
         {
@@ -1907,11 +1465,11 @@ namespace BatangMaeul.Village
 
             if (!folded && pendingDrop == null)
             {
-                if (mailDraft != null) DrawMailComposer();
-                else if (boardOpen) DrawBoardWindow();
+                if (mailDraft != null) DrawMailComposer(cam);
+                else if (boardOpen) DrawBoardWindow(cam);
                 else
                 {
-                    DrawHouseMailMenu(cam);
+                    DrawHouseClicks(cam);
                     DrawOwnMailbox(cam);
                     DrawParcelBoxes(cam);
                     DrawBoardMarker(cam);

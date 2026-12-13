@@ -5,7 +5,8 @@
 //   [컴퓨터 밖에서 할 일]  (책) 독서 ▶ / (연필) 오프라인 작업 ▶ / (말풍선) 대면 회의 ▶  → 30분 · 1시간 · 2시간
 //   [과제 모드]           켜짐(초록) 또는 꺼짐 / 막을 앱 고르기…
 //   [자동 상태]           작업 앱 고르기…
-//   [엘프]               숨기기 / 컴퓨터 켜면 같이 켜기(켜져 있으면 초록)
+//   [엘프]               꾸미기… / 크기 ▶ 작게·보통·크게 / 숨기기 / 컴퓨터 켜면 같이 켜기(켜져 있으면 초록)
+//                        (12/13: 꾸미기 = 엘프 종류·색 고르는 창, 처음 켤 때도 한 번 뜸. 크기 = 마을·엘프·문·접기 탭 크기)
 //   ([시험]              에디터·시험 패널이 켜져 있을 때만: 시험 패널, 가짜 파일 놓기)
 //   앱 끄기 → "정말 끌까?" [응][아니]
 //   마우스 올림 = ui_button_hover(노랑), 켜진 항목 = ui_button_on(초록). 줄 26px, 머리글 20px, 구분선 8px
@@ -145,6 +146,14 @@ namespace BatangMaeul
 
             if (page != Page.None || !elf.Visible || !ElfFree) return;
             if (status != null && status.PendingAsk && !ElfQuestion.IsOpen("where")) AskWhere();
+            else if (!MaeulSettings.Data.lookAsked && now > 3f && ElfLookWindow.CanOpen)
+            {
+                // 12/13: 처음 켤 때 엘프 꾸미기 창을 한 번 보여 준다 (저장·취소 어느 쪽이든 다시 안 뜸)
+                MaeulSettings.Data.lookAsked = true;
+                MaeulSettings.Save();
+                ElfLookWindow.Open();
+            }
+            else if (ElfLookWindow.IsOpen) { }
             else if (AutoStart.Supported && !MaeulSettings.Data.autoStartAsked && now > 8f && !ElfQuestion.IsOpen("autostart")) AskAutoStart();
         }
 
@@ -226,6 +235,8 @@ namespace BatangMaeul
             Divider();
 
             Header("엘프");
+            Item("꾸미기…", "look", null, false);
+            Item("크기 · " + MaeulSpace.SizeNames[MaeulSpace.SizeStep], "size", null, true);
             Item("숨기기", "hide", null, false);
             if (AutoStart.Supported) Item("컴퓨터 켜면 같이 켜기", "autostart", null, false, AutoStart.IsOn());
             else Item("컴퓨터 켜면 같이 켜기 (빌드에서)", "", null, false, false, true);
@@ -333,12 +344,22 @@ namespace BatangMaeul
                 }
             }
 
-            int minutes = 0;
-            if (subRow >= 0 && subRow < rows.Count && rows[subRow].sub) minutes = DrawSub(rowRects[subRow], mouse);
+            int picked = -1;
+            bool sizeSub = subRow >= 0 && subRow < rows.Count && rows[subRow].action == "size";
+            if (subRow >= 0 && subRow < rows.Count && rows[subRow].sub)
+                picked = sizeSub ? DrawSub(rowRects[subRow], mouse, MaeulSpace.SizeNames, MaeulSpace.SizeStep)
+                                 : DrawSub(rowRects[subRow], mouse, MinuteLabels(), -1);
             else subRect = new Rect();
 
-            if (minutes > 0)
+            if (picked >= 0 && sizeSub)
             {
+                // 12/13: 마을·엘프 크기. 메뉴는 열어 둔 채로 바로 바뀌는 걸 보여 준다
+                MaeulSpace.SizeStep = picked;
+                DesktopState.AddLog("마을·엘프 크기: " + MaeulSpace.SizeNames[picked]);
+            }
+            else if (picked >= 0)
+            {
+                int minutes = picked < Minutes.Length ? Minutes[picked] : 1;
                 string kind = rows[subRow].action.Substring(4);
                 Close();
                 if (status != null) status.StartOff(kind, minutes);
@@ -361,14 +382,22 @@ namespace BatangMaeul
             else GUI.Label(new Rect(row.xMax - 26f * K, row.y, 14f * K, row.height), "▶", on ? MaeulGui.MenuItemOn : MaeulGui.MenuItem);
         }
 
-        /// <summary>하위 메뉴 (30분 · 1시간 · 2시간). 첫 줄이 부모 줄과 같은 높이, 부모와 8px 겹침. 고른 분을 돌려준다</summary>
-        int DrawSub(Rect parentRow, Vector2 mouse)
+        string[] MinuteLabels()
+        {
+            int count = Minutes.Length + (Testing ? 1 : 0);
+            string[] labels = new string[count];
+            for (int i = 0; i < count; i++) labels[i] = SubLabel(i);
+            return labels;
+        }
+
+        /// <summary>하위 메뉴 (30분 · 1시간 · 2시간, 또는 크기 작게 · 보통 · 크게). 첫 줄이 부모 줄과 같은 높이, 부모와 8px 겹침.
+        /// 고른 줄 번호를 돌려준다 (없으면 -1). onIndex 줄은 초록(지금 값)</summary>
+        int DrawSub(Rect parentRow, Vector2 mouse, string[] labels, int onIndex)
         {
             int K = MaeulGui.K;
-            bool test = Testing;
-            int count = Minutes.Length + (test ? 1 : 0);
+            int count = labels.Length;
             float w = 86f * K;
-            for (int i = 0; i < count; i++) w = Mathf.Max(w, 32f * K + MaeulGui.MenuItem.CalcSize(new GUIContent(SubLabel(i))).x);
+            for (int i = 0; i < count; i++) w = Mathf.Max(w, 32f * K + MaeulGui.MenuItem.CalcSize(new GUIContent(labels[i])).x);
             float h = 13f * K + count * 26f * K + 10f * K;
             float x = menuRect.xMax - 8f * K;
             if (x + w > Screen.width - 6f * K) x = menuRect.x + 8f * K - w;
@@ -376,15 +405,20 @@ namespace BatangMaeul
             subRect = new Rect(Mathf.Round(x), Mathf.Round(y), Mathf.Round(w), Mathf.Round(h));
             GUI.Box(subRect, GUIContent.none, MaeulGui.Window);
 
-            int picked = 0;
+            int picked = -1;
             Event e = Event.current;
             for (int i = 0; i < count; i++)
             {
                 Rect rr = new Rect(subRect.x, subRect.y + 13f * K + i * 26f * K, subRect.width, 26f * K);
                 Rect bg = new Rect(rr.x + 8f * K, rr.y + 1f * K, rr.width - 16f * K, rr.height - 2f * K);
-                if (e.type == EventType.Repaint && rr.Contains(mouse)) MaeulGui.RowHover.Draw(bg, false, false, false, false);
-                GUI.Label(new Rect(rr.x + 16f * K, rr.y, rr.width - 24f * K, rr.height), SubLabel(i), MaeulGui.MenuItem);
-                if (GUI.Button(bg, GUIContent.none, GUIStyle.none)) picked = i < Minutes.Length ? Minutes[i] : 1;
+                bool on = i == onIndex;
+                if (e.type == EventType.Repaint)
+                {
+                    if (on) MaeulGui.RowOn.Draw(bg, false, false, false, false);
+                    else if (rr.Contains(mouse)) MaeulGui.RowHover.Draw(bg, false, false, false, false);
+                }
+                GUI.Label(new Rect(rr.x + 16f * K, rr.y, rr.width - 24f * K, rr.height), labels[i], on ? MaeulGui.MenuItemOn : MaeulGui.MenuItem);
+                if (GUI.Button(bg, GUIContent.none, GUIStyle.none)) picked = i;
             }
             return picked;
         }
@@ -404,6 +438,7 @@ namespace BatangMaeul
                 case "apps": Open(Page.Apps); break;
                 case "workapps": Open(Page.WorkApps); break;
                 case "release": Close(); login.OpenReleasePanel(); break;
+                case "look": Close(); ElfLookWindow.Open(); break;
                 case "hide":
                     Close();
                     if (desktopElf != null) desktopElf.HideByUser();
@@ -466,11 +501,24 @@ namespace BatangMaeul
 
             GUILayout.Label(workMode
                 ? "여기서 고른 앱이 앞에 있으면 '쉬는 중'이 아니라 '작업 중'이 돼요."
-                : "지금 켜져 있는 앱이에요. 누르면 막음/안 막음이 바뀌어요.", MaeulGui.Small);
+                : "초록(막음)인 것이 앞에 오면 엘프가 창을 내려 줘요. 누르면 막음/안 막음이 바뀌어요.", MaeulGui.Small);
             CollectApps(workMode);
             float rowH = MaeulGui.Button.fixedHeight > 0f ? MaeulGui.Button.fixedHeight + 4f : 30f;
-            float h = Mathf.Min(230f * MaeulGui.K, apps.Count * rowH + 8f);
+            int lines = apps.Count + (workMode ? 0 : FocusDefaults.Entries.Length + 2);
+            float h = Mathf.Min(260f * MaeulGui.K, lines * rowH + 8f);
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(Mathf.Max(40f, h)));
+            if (!workMode)
+            {
+                // 12/13: 기본 목록 (유튜브 탭·게임·런처) — 처음엔 전부 막음. 한 줄 = 실행 파일 여러 개를 같이 켜고 끔
+                GUILayout.Label("기본 목록 · 유튜브와 게임", MaeulGui.Header);
+                foreach (FocusDefaults.Entry entry in FocusDefaults.Entries)
+                {
+                    bool blocked = MaeulSettings.IsEntryBlocked(entry);
+                    if (GUILayout.Button((blocked ? "막음 · " : "") + entry.Label, blocked ? MaeulGui.ButtonOn : MaeulGui.Button))
+                        MaeulSettings.SetEntryBlocked(entry, !blocked);
+                }
+                GUILayout.Label("지금 켜져 있는 다른 앱", MaeulGui.Header);
+            }
             if (apps.Count == 0) GUILayout.Label("고를 앱이 없어요", MaeulGui.Small);
             for (int i = 0; i < apps.Count; i++)
             {
@@ -520,6 +568,8 @@ namespace BatangMaeul
         void AddApp(string name)
         {
             if (string.IsNullOrEmpty(name)) return;
+            // 12/13: 막을 앱 창에서는 기본 목록에 있는 것(게임·유튜브 탭)은 위 '기본 목록' 줄로 따로 보여 줌
+            if (page == Page.Apps && (FocusDefaults.IsTitleKey(name) || FocusDefaults.EntryOf(name) != null)) return;
             for (int i = 0; i < apps.Count; i++)
                 if (string.Equals(apps[i], name, StringComparison.OrdinalIgnoreCase)) return;
             apps.Add(name);

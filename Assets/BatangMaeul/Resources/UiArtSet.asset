@@ -115,6 +115,72 @@ MonoBehaviour:
     right: 0
     top: 0
     bottom: 0
+  - name: ui_button_off
+    texture: {fileID: 2800000, guid: 5f05c8fe27e39d03c22ef53cd47341bd, type: 3}
+    left: 16
+    right: 16
+    top: 16
+    bottom: 16
+  - name: ui_icon_close
+    texture: {fileID: 2800000, guid: 1e4ef330d363a86ee110d83d4b6c055a, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_icon_back
+    texture: {fileID: 2800000, guid: cf8c0b6c2ca8552f84abcc7ff4980aac, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_day_today
+    texture: {fileID: 2800000, guid: 7b52d4c6ca355f33f38068fffcc0186e, type: 3}
+    left: 12
+    right: 12
+    top: 12
+    bottom: 12
+  - name: ui_day_dot
+    texture: {fileID: 2800000, guid: ba5b12aafe57f36bcf33e6a1e293baff, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_chip
+    texture: {fileID: 2800000, guid: a8ebc8288c43e22fc871b86fea371138, type: 3}
+    left: 12
+    right: 12
+    top: 12
+    bottom: 12
+  - name: ui_card
+    texture: {fileID: 2800000, guid: c5e83bac9c0c06d7d457cdf74e6dce80, type: 3}
+    left: 24
+    right: 24
+    top: 24
+    bottom: 24
+  - name: ui_menu_icon_calendar
+    texture: {fileID: 2800000, guid: d981fef19f054de6fff5ac7a927df981, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_icon_check
+    texture: {fileID: 2800000, guid: d39550adc0a62c2d028c4213a794c260, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_swatch
+    texture: {fileID: 2800000, guid: 9a1b3754788cf8fab5578131a8c35e07, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
+  - name: ui_swatch_ring
+    texture: {fileID: 2800000, guid: 7e2314beb1e4f33e395138a9e4688794, type: 3}
+    left: 0
+    right: 0
+    top: 0
+    bottom: 0
   bubbleTailOverlap: 2
   font: {fileID: 12800000, guid: 208324e1c5afeb9d1c85bac3f830b313, type: 3}
   boldFont: {fileID: 12800000, guid: d320b1abb5c93d6adf78fd566d42b5fb, type: 3}

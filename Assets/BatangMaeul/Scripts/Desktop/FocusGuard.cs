@@ -8,6 +8,7 @@
 //        · [다시 내려 줘] → 다시 내림
 //        · 답 없이 닫거나(바깥 클릭·Esc) askSeconds 동안 답이 없으면 → 다시 내림 (임시 규칙, 팀 확인 필요)
 //  · 1주차 시험용으로 "메모장(Notepad)"을 막아 둠 → 진짜 목록은 엘프 메뉴 '막을 앱 고르기…'에서
+//  · 12/13: 진짜 앱은 처음부터 유튜브(브라우저 탭)·게임·런처가 막음으로 체크돼 있다 (FocusDefaults)
 //  · 창을 닫거나 프로그램을 끄지 않는다. 최소화만 한다. (작업 날아가면 안 되니까)
 //  · 관리자 권한으로 켜진 앱은 윈도우 보안 때문에 못 내릴 수 있다 → 기록에 남김
 // ─────────────────────────────────────────────────────────────
@@ -85,14 +86,16 @@ namespace BatangMaeul
                 return;
             }
 
-            if (s.ForegroundIsOurs || !IsBlocked(s.ForegroundProcess)) return;
+            if (s.ForegroundIsOurs) return;
+            string what = BlockedMatch(s.ForegroundProcess, s.ForegroundTitle);
+            if (what == null) return;
 
-            // 3) 막아 둔 앱이 앞에 있음
-            if (pushed.Contains(s.ForegroundHandle)) AskAgain(s.ForegroundHandle, s.ForegroundProcess);
+            // 3) 막아 둔 앱(또는 유튜브 같은 브라우저 탭)이 앞에 있음
+            if (pushed.Contains(s.ForegroundHandle)) AskAgain(s.ForegroundHandle, what);
             else
             {
-                DesktopState.AddLog("과제 모드: " + s.ForegroundProcess + " 가 앞에 옴");
-                StartPush(s.ForegroundHandle, s.ForegroundProcess);
+                DesktopState.AddLog("과제 모드: " + what + " 가 앞에 옴");
+                StartPush(s.ForegroundHandle, what);
             }
         }
 
@@ -155,6 +158,13 @@ namespace BatangMaeul
             DesktopState.Current.FocusSnoozeUntil = Time.realtimeSinceStartup + snoozeMinutes * 60f;
             DesktopState.AddLog("과제 모드: " + snoozeMinutes + "분만 봐주기");
             ElfSpeech.Say(Mathf.RoundToInt(snoozeMinutes) + "분 뒤에 다시 올게");
+        }
+
+        /// <summary>앞 창이 막을 대상이면 보여 줄 이름, 아니면 null (저장된 목록이면 창 제목 항목도 봄)</summary>
+        public string BlockedMatch(string processName, string title)
+        {
+            if (useSavedList) return MaeulSettings.BlockedMatch(processName, title);
+            return IsBlocked(processName) ? processName : null;
         }
 
         public bool IsBlocked(string processName)

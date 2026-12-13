@@ -7,8 +7,9 @@
 //     p.Play("Walk");                                // 동작 이름은 에셋 규격 문서와 같음
 //     p.SetLook(보이기, 왼쪽 보기, 투명도);
 //  Animator 없이 코드로 초당 fps장씩 넘긴다. 같은 동작을 다시 Play 해도 처음으로 돌아가지 않는다.
-//  팀원마다 엘프 종류를 다르게 하려면 art 자리에 ElfArtSet.ForSlot(멤버.Slot) 을 넣는다.
+//  팀원마다 엘프 종류를 다르게 하려면 art 자리에 ElfArtSet.ForMember(멤버) 를 넣는다 (12/13 꾸미기: 고른 종류).
 //  모자·옷 색 레이어가 없는 그림이면 색 인자는 무시된다 (원래 색 그대로).
+//  12/13: 옷 색을 null로 주면 옷 레이어를 끄고 원래 옷 색 그대로 (산타·줄무늬는 모자만 내 색, 고깔은 옷까지)
 // ─────────────────────────────────────────────────────────────
 using UnityEngine;
 
@@ -22,6 +23,7 @@ namespace BatangMaeul
         float time;
         int frame = -1;
         bool visible = true;
+        bool useCloth = true;
 
         public string ClipName { get { return clip != null ? clip.name : null; } }
         public ElfArtSet.Clip CurrentClip { get { return clip; } }
@@ -65,15 +67,37 @@ namespace BatangMaeul
 
         public void SetColors(Color hatColor, Color clothColor)
         {
+            SetColors(hatColor, (Color?)clothColor);
+        }
+
+        /// <summary>clothColor가 null이면 옷 레이어를 끔 (그림의 원래 옷 색)</summary>
+        public void SetColors(Color hatColor, Color? clothColor)
+        {
             if (hat != null) { Color a = hat.color; hat.color = new Color(hatColor.r, hatColor.g, hatColor.b, a.a); }
-            if (cloth != null) { Color a = cloth.color; cloth.color = new Color(clothColor.r, clothColor.g, clothColor.b, a.a); }
+            useCloth = clothColor.HasValue;
+            if (cloth != null && clothColor.HasValue)
+            {
+                Color a = cloth.color; Color c = clothColor.Value;
+                cloth.color = new Color(c.r, c.g, c.b, a.a);
+            }
+            if (cloth != null) cloth.enabled = visible && useCloth && cloth.sprite != null;
+        }
+
+        /// <summary>12/13 엘프 꾸미기: 그림 묶음 바꾸기 (지금 동작 이름 그대로 이어서)</summary>
+        public void SetArt(ElfArtSet newArt)
+        {
+            if (newArt == null || newArt == art) return;
+            string current = ClipName;
+            art = newArt;
+            clip = null;
+            Play(string.IsNullOrEmpty(current) ? "Idle" : current);
         }
 
         public void SetLook(bool show, bool faceLeft, float alpha)
         {
             visible = show;
             SetOne(body, show, faceLeft, alpha);
-            SetOne(cloth, show, faceLeft, alpha);
+            SetOne(cloth, show && useCloth, faceLeft, alpha);
             SetOne(hat, show, faceLeft, alpha);
         }
 
@@ -104,7 +128,7 @@ namespace BatangMaeul
             cloth.sprite = Pick(clip.cloth, f);
             hat.sprite = Pick(clip.hat, f);
             body.enabled = visible && body.sprite != null;
-            cloth.enabled = visible && cloth.sprite != null;
+            cloth.enabled = visible && useCloth && cloth.sprite != null;
             hat.enabled = visible && hat.sprite != null;
         }
 

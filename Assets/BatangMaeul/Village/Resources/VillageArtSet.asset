@@ -29,6 +29,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: c1328b8bf82977392830560dc34d44c4, type: 3}
   - {fileID: 21300000, guid: 02bcf1c9a23ec0789808698593403c23, type: 3}
   - {fileID: 21300000, guid: 0a19a8c8692a309914a6df101f9058ab, type: 3}
+  village_house_roofs:
+  - {fileID: 21300000, guid: a72a519a22f30b0b4c84b09cd784eb35, type: 3}
+  - {fileID: 21300000, guid: 8300be417f402a1259957d277c97cb0a, type: 3}
+  - {fileID: 21300000, guid: e5b95f63bac9919df27ef6666fe51c36, type: 3}
+  - {fileID: 21300000, guid: 7618d05f425980eaee48b6ffdb64d5e6, type: 3}
   village_mailbox: {fileID: 21300000, guid: 9a262d2d238258eb60da6145290c9d5d, type: 3}
   village_mailbox_flag_down: {fileID: 21300000, guid: 96ac905a24dd93733973d68e2b2f45cb, type: 3}
   village_bulb_wire: {fileID: 21300000, guid: 5da213352c174471a299051d4e09114c, type: 3}
