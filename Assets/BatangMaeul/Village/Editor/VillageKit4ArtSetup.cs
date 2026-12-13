@@ -44,6 +44,8 @@ namespace BatangMaeul.Village
             asset.village_ground = sources["village_ground"];
             asset.village_houses = Array.ConvertAll(houseNames, name => sources["village_house_" + name]);
             asset.village_house_lights = Array.ConvertAll(houseNames, name => sources["village_house_" + name + "_light"]);
+            // 12/13 지붕 색 레이어 (없어도 됨: 그러면 지붕 색은 그림 그대로)
+            asset.village_house_roofs = Array.ConvertAll(houseNames, name => AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtPath}/village_house_{name}_roof.png"));
             asset.village_mailbox = sources["village_mailbox"];
             asset.village_mailbox_flag_down = sources["village_mailbox_flag_down"];
             asset.village_mailbox_flag_up = sources["village_mailbox_flag_up"];

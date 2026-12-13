@@ -116,6 +116,17 @@ namespace BatangMaeul.Shared
             Raise(me);
         }
 
+        public void SetMyLook(string elfKind, int colorIndex)
+        {
+            MemberState me = GetMember(myId);
+            if (me == null) return;
+            if (ElfKinds.IndexOf(elfKind) >= 0) me.ElfKind = elfKind;
+            if (colorIndex >= 0 && colorIndex < TeamColors.Count) me.ColorIndex = colorIndex;
+            me.HatColor = TeamColors.Get(TeamColors.IndexOf(me));
+            Note("내 엘프: " + elfKind + " · " + TeamColors.Names[TeamColors.IndexOf(me)]);
+            Raise(me);
+        }
+
         public bool SendMail(int toId, string kind, string text)
         {
             if (string.IsNullOrEmpty(text) || text.Length > TeamLimits.MaxTextLength || GetMember(toId) == null) return false;
@@ -208,7 +219,7 @@ namespace BatangMaeul.Shared
             m.Id = nameIndex + 1;                       // 이름마다 id 고정 (나갔다 다시 와도 같은 사람)
             m.Name = Names[nameIndex];
             m.Slot = slot;
-            m.HatColor = TeamColors.Get(slot);
+            m.HatColor = TeamColors.Get(TeamColors.IndexOf(m));   // 꾸미기 전: 자리 기본 색
             m.Status = StatusCode.Work;
             m.StatusSince = now;
             return m;
@@ -340,7 +351,7 @@ namespace BatangMaeul.Shared
         Mail NewMail(int fromId, int toId, string kind, string text)
         {
             Mail m = new Mail();
-            m.Id = nextId++; m.FromId = fromId; m.ToId = toId; m.Kind = kind == "card" ? "card" : "note";
+            m.Id = nextId++; m.FromId = fromId; m.ToId = toId; m.Kind = "note";   // 12/13 엽서 없앰
             m.Text = text; m.SentAt = DateTime.Now;
             mails.Add(m);
             if (toId == myId) myMailbox.Add(m);
@@ -499,8 +510,7 @@ namespace BatangMaeul.Shared
             GUILayout.Space(4);
             GUILayout.Label("팀원 쪽에서 일어나는 일", MaeulGui.Header);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("쪽지 받기", MaeulGui.Button)) MateSendsMail("note");
-            if (GUILayout.Button("엽서 받기", MaeulGui.Button)) MateSendsMail("card");
+            if (GUILayout.Button("쪽지 받기", MaeulGui.Button)) MateSendsMail();
             if (GUILayout.Button("택배 받기", MaeulGui.Button)) MateSendsParcel();
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
@@ -537,14 +547,13 @@ namespace BatangMaeul.Shared
             Note(m.Name + " → " + StatusStyle.Get(next).Label);
         }
 
-        void MateSendsMail(string kind)
+        void MateSendsMail()
         {
             MemberState from = RandomMate(true);
             if (from == null) { Note("컴퓨터 앞에 있는 팀원이 없어요. 상태를 작업 중으로 바꿔 보세요."); return; }
-            string text = kind == "card" ? "메리 크리스마스! 기말 같이 힘내자" : "수정한 파일 확인 부탁해";
-            Mail m = NewMail(from.Id, myId, kind, text);
+            Mail m = NewMail(from.Id, myId, "note", "수정한 파일 확인 부탁해");
             if (MailArrived != null) MailArrived(m);
-            Note(from.Name + "이(가) " + (kind == "card" ? "엽서" : "쪽지") + "를 보냄");
+            Note(from.Name + "이(가) 쪽지를 보냄");
         }
 
         void MateSendsParcel()

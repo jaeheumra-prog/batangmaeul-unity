@@ -31,6 +31,9 @@ namespace BatangMaeul.EditorTools
             "ui_nameplate", "ui_input", "ui_fold_tab", "ui_fold_arrow_up", "ui_fold_arrow_down",
             "ui_divider", "ui_submenu_arrow", "ui_status_dot",
             "ui_menu_icon_book", "ui_menu_icon_pencil", "ui_menu_icon_talk",
+            // 12/13 팀 게시판·엘프 꾸미기 추가분
+            "ui_button_off", "ui_icon_close", "ui_icon_back", "ui_day_today", "ui_day_dot", "ui_chip", "ui_card",
+            "ui_menu_icon_calendar", "ui_icon_check", "ui_swatch", "ui_swatch_ring",
         };
 
         [MenuItem("바탕화면 마을/UI 그림 연결하기", false, 44)]

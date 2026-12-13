@@ -44,6 +44,14 @@ namespace BatangMaeul
         public static Texture2D ArrowUp, ArrowDown, BubbleTail, StatusDot, SubmenuArrow, DividerTex, FoldTabTex;
         public static Texture2D IconBook, IconPencil, IconTalk;
 
+        // ── 12/13 팀 게시판·엘프 꾸미기 추가분 ──
+        /// <summary>누를 수 없는 버튼 (내용이 비었을 때, 회색 글자) / 압정 쪽지 카드 / D-1·오늘 꼬리표(흰색 → GUI.color로 색) / 달력 오늘 빨간 테두리</summary>
+        public static GUIStyle ButtonOff, Card, Chip, DayToday;
+        /// <summary>창 닫기 × / 뒤로 ‹ / 공지 확인 체크 / 달력 아이콘 / 달력 일정 점(흰색) / 색 동그라미(흰색) / 고른 색 테두리</summary>
+        public static Texture2D IconClose, IconBack, IconCheck, IconCalendar, DayDot, Swatch, SwatchRing;
+        /// <summary>흐린 글자 색 (지난 날·도움말·글쓴이)</summary>
+        public static Color MutedInk = new Color(0.59f, 0.55f, 0.53f, 1f);
+
         /// <summary>UI 그림을 쓰는 중이면 true</summary>
         public static bool UsingArt { get; private set; }
         /// <summary>픽셀 글꼴(갈무리11)을 쓰는 중이면 true</summary>
@@ -87,6 +95,7 @@ namespace BatangMaeul
             ready = false; UsingArt = false; UsingPixelFont = false; K = 1; BoldFont = null;
             ArrowUp = ArrowDown = BubbleTail = StatusDot = SubmenuArrow = DividerTex = FoldTabTex = null;
             IconBook = IconPencil = IconTalk = null;
+            IconClose = IconBack = IconCheck = IconCalendar = DayDot = Swatch = SwatchRing = null;
         }
 
         /// <summary>OnGUI 안에서만 부를 것</summary>
@@ -191,12 +200,23 @@ namespace BatangMaeul
             TagText.normal.background = null;
             TagText.padding = new RectOffset(0, 0, 0, 0);
 
+            // 12/13 그림이 없을 때의 모양 (그림이 있으면 ApplyArt가 바꿈)
+            ButtonOff = new GUIStyle(Button);
+            ButtonOff.normal.textColor = ButtonOff.hover.textColor = ButtonOff.active.textColor = new Color(0.6f, 0.6f, 0.62f, 1f);
+            ButtonOff.hover.background = ButtonOff.active.background = ButtonOff.normal.background;
+            Card = new GUIStyle(Bubble) { alignment = TextAnchor.UpperLeft };
+            Chip = new GUIStyle(skin.box) { alignment = TextAnchor.MiddleCenter, font = font, fontSize = 11 };
+            Chip.normal.background = Solid(Color.white);
+            Chip.normal.textColor = new Color(0.24f, 0.15f, 0.10f, 1f);
+            Chip.padding = new RectOffset(0, 0, 0, 0);
+            DayToday = new GUIStyle(skin.box);
+
             UiArtSet art = UiArtSet.Current;
             if (art != null) ApplyArt(art);
             if (art != null && art.useFont && art.font != null) ApplyFont(art.font, art.boldFont);
 
             // 칸이 글자보다 작아도 글자가 잘리지 않게 (가운데 맞춤 그대로 넘쳐서 그림)
-            GUIStyle[] noClip = { Button, ButtonOn, Bubble, Tag, Tab, BubbleButton, BubbleButtonOn, BubbleText, TagText, MenuItem, MenuItemOn, MenuHeader };
+            GUIStyle[] noClip = { Button, ButtonOn, Bubble, Tag, Tab, BubbleButton, BubbleButtonOn, BubbleText, TagText, MenuItem, MenuItemOn, MenuHeader, ButtonOff, Chip };
             foreach (GUIStyle st in noClip) if (st != null) st.clipping = TextClipping.Overflow;
         }
 
@@ -286,6 +306,31 @@ namespace BatangMaeul
             IconBook = Pick(art.Get("ui_menu_icon_book"), half);
             IconPencil = Pick(art.Get("ui_menu_icon_pencil"), half);
             IconTalk = Pick(art.Get("ui_menu_icon_talk"), half);
+
+            // 12/13 팀 게시판·엘프 꾸미기 조각 (채영)
+            ButtonOff = new GUIStyle(Button);
+            Color offInk = new Color(150f / 255f, 140f / 255f, 136f / 255f, 1f);
+            if (Skin(ButtonOff, art.Get("ui_button_off"), half, offInk))
+            {
+                SkinState(ButtonOff.hover, art.Get("ui_button_off"), half, offInk);
+                SkinState(ButtonOff.active, art.Get("ui_button_off"), half, offInk);
+            }
+            Card = new GUIStyle(Bubble) { alignment = TextAnchor.UpperLeft };
+            Skin(Card, art.Get("ui_card"), half, ink);
+            Chip = new GUIStyle(Tag) { alignment = TextAnchor.MiddleCenter, fixedHeight = 0f };
+            Chip.padding = new RectOffset(0, 0, 0, 0);
+            Skin(Chip, art.Get("ui_chip"), half, ink);
+            DayToday = new GUIStyle(GUIStyle.none);
+            Skin(DayToday, art.Get("ui_day_today"), half, ink);
+            IconClose = Pick(art.Get("ui_icon_close"), half);
+            IconBack = Pick(art.Get("ui_icon_back"), half);
+            IconCheck = Pick(art.Get("ui_icon_check"), half);
+            IconCalendar = Pick(art.Get("ui_menu_icon_calendar"), half);
+            DayDot = Pick(art.Get("ui_day_dot"), half);
+            Swatch = Pick(art.Get("ui_swatch"), half);
+            SwatchRing = Pick(art.Get("ui_swatch_ring"), half);
+            MutedInk = new Color(0.59f, 0.55f, 0.53f, 1f);
+
             tailOverlap = half ? art.bubbleTailOverlap / 2f : art.bubbleTailOverlap;
             UsingArt = applied > 0;
         }
@@ -295,7 +340,7 @@ namespace BatangMaeul
         {
             int px = UiArtSet.FontPx * K;
             GUIStyle[] all = { Window, Label, Small, Button, ButtonOn, Bubble, Tag, Header, InputBox, Tab,
-                MenuItem, MenuItemOn, MenuHeader, BubbleButton, BubbleButtonOn, BubbleText, TagText };
+                MenuItem, MenuItemOn, MenuHeader, BubbleButton, BubbleButtonOn, BubbleText, TagText, ButtonOff, Card, Chip };
             foreach (GUIStyle st in all)
             {
                 if (st == null) continue;

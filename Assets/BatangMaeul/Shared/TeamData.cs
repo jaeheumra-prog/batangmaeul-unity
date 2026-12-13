@@ -74,15 +74,57 @@ namespace BatangMaeul.Shared
         public const int MaxTeamSize = 6;
     }
 
-    /// <summary>엘프 색 6가지 (서버의 color 번호 0~5). UI 팀이 색을 정하면 여기만 바꾼다.</summary>
+    /// <summary>엘프 색 (12/13 엘프 꾸미기: 채영 8색). 엘프 모자(고깔은 옷까지)·집 지붕·접힌 탭 점에 같이 쓴다.
+    /// 아직 고르지 않은 사람은 자리 번호(Slot)로 기본 색을 받는다 (예전 6색과 비슷한 색으로 겹치지 않게).</summary>
     public static class TeamColors
     {
-        public static readonly string[] Hex = { "#c8503f", "#8a5fb0", "#3d8fa3", "#4f9a5c", "#d98a2b", "#d0608f" };
+        public static readonly string[] Names = { "빨강", "주황", "노랑", "초록", "하늘", "파랑", "보라", "분홍" };
+        public static readonly Color32[] Palette =
+        {
+            new Color32(232, 64, 64, 255), new Color32(240, 136, 48, 255), new Color32(236, 196, 52, 255), new Color32(60, 176, 92, 255),
+            new Color32(84, 178, 232, 255), new Color32(72, 100, 212, 255), new Color32(152, 100, 214, 255), new Color32(238, 118, 168, 255),
+        };
+        public static int Count { get { return Palette.Length; } }
+        // 자리 0~5의 기본 색 (예전 빨강·보라·청록·초록·주황·분홍 순서와 맞춤)
+        static readonly int[] SlotDefault = { 0, 6, 4, 3, 1, 7, 5, 2 };
 
+        /// <summary>자리 번호의 기본 색 번호</summary>
+        public static int DefaultIndex(int slot)
+        {
+            int i = ((slot % SlotDefault.Length) + SlotDefault.Length) % SlotDefault.Length;
+            return SlotDefault[i];
+        }
+
+        /// <summary>색 번호(0~7) → 색. 범위 밖이면 그 자리의 기본 색</summary>
         public static Color Get(int index)
         {
-            int i = ((index % Hex.Length) + Hex.Length) % Hex.Length;
-            return StatusStyle.Hex(Hex[i]);
+            if (index < 0 || index >= Palette.Length) index = 0;
+            return Palette[index];
+        }
+
+        /// <summary>팀원의 지금 색 번호: 고른 색이 있으면 그 색, 없으면 자리 기본 색</summary>
+        public static int IndexOf(MemberState m)
+        {
+            if (m == null) return 0;
+            return m.ColorIndex >= 0 && m.ColorIndex < Palette.Length ? m.ColorIndex : DefaultIndex(m.Slot);
+        }
+    }
+
+    /// <summary>엘프 종류 (Art/Elf 아래 폴더 이름과 같음)</summary>
+    public static class ElfKinds
+    {
+        public static readonly string[] Ids = { "santa", "stripe", "hood" };
+        public static readonly string[] Names = { "산타", "줄무늬", "고깔" };
+        /// <summary>옷 레이어(_cloth)까지 내 색을 입히는 종류. 12/13: 셋 다 모자만 (고깔도 고깔 = 모자 레이어).
+        /// 고깔의 _cloth 레이어는 갈색 웃옷이라 칠하면 시안(갈색 웃옷 그대로)과 달라진다. 바지까지 바꾸려면 바지 색 레이어가 필요</summary>
+        public static bool TintsCloth(string kind) { return false; }
+        public static int IndexOf(string kind) { return Array.IndexOf(Ids, kind); }
+        /// <summary>아직 고르지 않은 사람: 자리 번호 순서대로</summary>
+        public static string Default(int slot) { return Ids[((slot % Ids.Length) + Ids.Length) % Ids.Length]; }
+        public static string Of(MemberState m)
+        {
+            if (m == null) return Ids[0];
+            return IndexOf(m.ElfKind) >= 0 ? m.ElfKind : Default(m.Slot);
         }
     }
 
@@ -95,7 +137,9 @@ namespace BatangMaeul.Shared
         public int Id;
         public string Name = "";
         public int Slot;                   // 마을 집 번호 0 ~ 정원-1 (팀 안에서 겹치지 않음)
-        public Color HatColor = Color.white;
+        public Color HatColor = Color.white;   // = TeamColors.Get(TeamColors.IndexOf(this)). 링크가 채워 준다
+        public string ElfKind = "";        // 12/13 엘프 꾸미기: santa / stripe / hood (빈칸 = 아직 안 고름 → 자리 순서)
+        public int ColorIndex = -1;        // 12/13 엘프 꾸미기: 0~7 (TeamColors.Palette), -1 = 아직 안 고름 → 자리 기본 색
         public string Status = StatusCode.Away;
         public DateTime StatusSince = DateTime.Now;
         public DateTime? StatusUntil;      // 직접 고른 상태(독서 30분 등)가 끝나는 시각, 없으면 null
@@ -104,13 +148,13 @@ namespace BatangMaeul.Shared
         public bool IsMe;
     }
 
-    /// <summary>쪽지·엽서 (tblMAIL). 내용은 받는 사람에게만 온다.</summary>
+    /// <summary>쪽지 (tblMAIL). 내용은 받는 사람에게만 온다. 12/13: 엽서는 없앰 → 예전에 온 card도 쪽지로 보여 준다</summary>
     [Serializable]
     public class Mail
     {
         public int Id;
         public int FromId, ToId;
-        public string Kind = "note";       // note 쪽지 · card 엽서
+        public string Kind = "note";       // note 쪽지 (12/13 엽서 card는 없앰)
         public string Text = "";
         public DateTime SentAt;
         public DateTime? ReadAt;

@@ -4,6 +4,8 @@
 //  · 펼쳤을 때: 마을 띠 윗면(천장) 위에 붙어 있다 → 바탕화면 엘프는 장애물로 보고 폴짝 뛰어넘는다
 //  · 접었을 때: 작업 표시줄 바로 위 (예전 자리 그대로)
 //  · 12/11: 채영 UI 2차 탭 그림(ui_fold_tab)이 연결돼 있으면 크기가 그 그림 크기(80×24)로 바뀐다
+//  · 12/13: 탭 크기도 마을·엘프처럼 화면 크기 기준 (MaeulSpace.ArtScale) → 80×24 × ArtScale.
+//           예전엔 윈도우 배율로 정해서 150% 노트북에서 160×48로 너무 컸다. 1920×1080 + 크기 '보통'이면 100×30
 //  · 12/11: 탭을 잡고 양옆으로 끌어서 옮길 수 있다 (위아래는 그대로). 자리는 이 컴퓨터에 저장(PlayerPrefs).
 //           바탕화면 문과는 겹치지 않게 비켜 선다 (DesktopElf가 KeepOut으로 문 자리를 알려 줌)
 //  · 마을 쪽(VillageStrip)은 FoldTab.Gui(...)로 탭을 그리고,
@@ -19,19 +21,33 @@ namespace BatangMaeul.Shared
         public const float HeightPx = 24f;
         const float FoldedGapPx = 2f;           // 그림이 없을 때: 접었을 때 작업 표시줄과 띄우는 틈
 
-        /// <summary>탭 크기 (화면 px). UI 2차 그림(ui_fold_tab 80×24)이 있으면 그 그림을 줄이지 않은 크기 →
-        /// 배율 100~125%: 80×24, 150% 이상: 160×48 (12/11: 40×12는 너무 작아서 키움)</summary>
+        /// <summary>탭 크기 (화면 px) = 그림 크기(ui_fold_tab PNG 80×24) × MaeulSpace.ArtScale. 그림이 없으면 120×24 × ArtScale</summary>
         public static Vector2 SizePx
         {
             get
             {
-                UiArtSet art = UiArtSet.Current;
-                Vector2 s = art != null ? art.ScreenSize("ui_fold_tab") * 2f : Vector2.zero;
-                return s.x > 0f ? s : new Vector2(WidthPx, HeightPx);
+                Vector2 png = ArtPng;
+                Vector2 b = png.x > 0f ? png : new Vector2(WidthPx, HeightPx);
+                float k = MaeulSpace.ArtScale;
+                return new Vector2(Mathf.Round(b.x * k), Mathf.Round(b.y * k));
             }
         }
 
-        static bool HasArt { get { return SizePx.x != WidthPx || SizePx.y != HeightPx; } }
+        /// <summary>탭 그림 PNG 크기 (없으면 0)</summary>
+        static Vector2 ArtPng
+        {
+            get
+            {
+                UiArtSet art = UiArtSet.Current;
+                UiArtSet.Piece p = art != null ? art.Get("ui_fold_tab") : null;
+                return p != null && p.texture != null ? new Vector2(p.texture.width, p.texture.height) : Vector2.zero;
+            }
+        }
+
+        static bool HasArt { get { return ArtPng.x > 0f; } }
+
+        /// <summary>탭 그림 1px이 화면에서 몇 px인지 (화살표·점 크기에 곱함)</summary>
+        public static float PixelScale { get { return MaeulSpace.ArtScale; } }
 
         // ── 가로 자리 (작업 영역 폭에 대한 비율, 0.5 = 가운데) ──
         const string PrefKey = "maeul.foldTabX";

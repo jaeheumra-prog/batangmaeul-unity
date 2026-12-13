@@ -113,13 +113,20 @@ namespace BatangMaeul
                 bool online = row["last_seen"].Type != JTokenType.Null &&
                     (now.Subtract(clockOffset) - row["last_seen"].Value<DateTime>().ToUniversalTime()).TotalSeconds <= 120;
                 var until = row["status_until"].Value<DateTime?>()?.ToLocalTime();
+                // 12/13 엘프 꾸미기: 서버가 elf_kind·elf_color를 아직 안 주면 내 것만 이 컴퓨터에 저장해 둔 값으로
+                string elfKind = (string)row["elf_kind"];
+                int elfColor = (int?)row["elf_color"] ?? -1;
+                if (id == MyId && string.IsNullOrEmpty(elfKind) && elfColor < 0) LocalLook(out elfKind, out elfColor);
                 bool changed = m.Status != (string)row["status"] || m.Online != online ||
-                    m.FocusMode != (bool)row["focus_mode"] || m.StatusUntil != until;
+                    m.FocusMode != (bool)row["focus_mode"] || m.StatusUntil != until ||
+                    m.ElfKind != (elfKind ?? "") || m.ColorIndex != elfColor;
                 m.Id = id;
                 m.Name = (string)row["name"];
                 m.Slot = (int)row["slot"];
                 m.IsMe = id == MyId;
-                m.HatColor = TeamColors.Get(m.Slot);
+                m.ElfKind = elfKind ?? "";
+                m.ColorIndex = elfColor;
+                m.HatColor = TeamColors.Get(TeamColors.IndexOf(m));
                 m.Status = (string)row["status"];
                 m.StatusSince = row["status_since"].Value<DateTime>().ToLocalTime();
                 m.StatusUntil = until;
@@ -174,6 +181,45 @@ namespace BatangMaeul
         public void SetMyStatus(string status, DateTime? until) =>
             Send("PUT", "/members/me/status", new { status_code = status, status_until = until.HasValue ? (DateTime?)ServerUtc(until.Value) : null });
         public void SetMyFocusMode(bool on) => Send("PUT", "/members/me/focus", new { on });
+
+        // ── 12/13 엘프 꾸미기 ──
+        //  PUT /members/me/look {elf_kind, elf_color} → /state의 members[]에 elf_kind·elf_color가 실려 오면 팀원 화면에도 바뀐다.
+        //  서버에 아직 이 주소가 없으면: 이 컴퓨터에 저장해 두고 내 화면에서만 바꾼다 (서버가 생기면 다음 저장 때 올라감)
+        const string LookKindKey = "maeul.look.kind", LookColorKey = "maeul.look.color";
+
+        static void LocalLook(out string kind, out int color)
+        {
+            kind = PlayerPrefs.GetString(LookKindKey, "");
+            color = PlayerPrefs.GetInt(LookColorKey, -1);
+        }
+
+        public async void SetMyLook(string elfKind, int colorIndex)
+        {
+            PlayerPrefs.SetString(LookKindKey, elfKind ?? "");
+            PlayerPrefs.SetInt(LookColorKey, colorIndex);
+            PlayerPrefs.Save();
+            MemberState me = GetMember(MyId);
+            if (me != null)
+            {
+                me.ElfKind = elfKind ?? "";
+                me.ColorIndex = colorIndex;
+                me.HatColor = TeamColors.Get(TeamColors.IndexOf(me));
+                MemberChanged?.Invoke(me);
+            }
+            if (Api == null) return;
+            await requests.WaitAsync();
+            try
+            {
+                await Api.Json("PUT", path + "/members/me/look", new { elf_kind = elfKind, elf_color = colorIndex });
+                await Refresh();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[마을] 엘프 꾸미기를 서버에 저장하지 못했어요 (내 화면에서만 바뀜): " + ex.Message);
+                ElfSpeech.Say("팀원 화면에는 서버가 준비되면 바뀌어요", 4f);
+            }
+            finally { requests.Release(); }
+        }
         public bool SendMail(int toId, string kind, string text)
         {
             if (string.IsNullOrWhiteSpace(text) || text.Length > TeamLimits.MaxTextLength || GetMember(toId) == null) return false;

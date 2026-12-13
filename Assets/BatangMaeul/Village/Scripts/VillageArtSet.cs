@@ -17,6 +17,8 @@ namespace BatangMaeul.Village
         public Sprite village_ground;
         public Sprite[] village_houses;
         public Sprite[] village_house_lights;
+        [Tooltip("12/13 집 지붕 색 레이어 (흰·회색 → 코드가 내 색을 입힘). village_houses와 같은 순서")]
+        public Sprite[] village_house_roofs;
         public Sprite village_mailbox;
         public Sprite village_mailbox_flag_down;
         public Sprite village_bulb_wire;
