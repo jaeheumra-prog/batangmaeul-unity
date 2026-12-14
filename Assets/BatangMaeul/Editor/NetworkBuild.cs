@@ -14,6 +14,32 @@ namespace BatangMaeul.EditorTools
             BuildQA();
         }
 
+        public static void MeetingLab()
+        {
+            string product = PlayerSettings.productName;
+            var http = PlayerSettings.insecureHttpOption;
+            bool single = PlayerSettings.forceSingleInstance;
+            try
+            {
+                PlayerSettings.productName = "옆집엘프 회의 실험실";
+                PlayerSettings.forceSingleInstance = false;
+                PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+                var build = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                    scenes = new[] {"Assets/BatangMaeul/Scenes/Maeul.unity"},
+                    locationPathName = "Builds/MeetingLab/ElfMeetingLab.exe",
+                    target = BuildTarget.StandaloneWindows64,
+                    extraScriptingDefines = new[] {"ELF_MEETING_LAB"}
+                });
+                if (build.summary.result != BuildResult.Succeeded) throw new Exception("Meeting lab build failed");
+            }
+            finally
+            {
+                PlayerSettings.productName = product;
+                PlayerSettings.insecureHttpOption = http;
+                PlayerSettings.forceSingleInstance = single;
+            }
+        }
+
         public static void BuildQA()
         {
             bool previous = PlayerSettings.forceSingleInstance;

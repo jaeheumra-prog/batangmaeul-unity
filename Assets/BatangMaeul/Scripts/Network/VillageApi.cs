@@ -10,7 +10,11 @@ namespace BatangMaeul
 {
     public sealed class VillageApi
     {
+#if ELF_MEETING_LAB
+        public const string PublicAddress = "http://127.0.0.1:18146";
+#else
         public const string PublicAddress = "https://13.51.242.46";
+#endif
         readonly string address;
         public string Token { private get; set; }
         string refreshToken;
@@ -22,7 +26,7 @@ namespace BatangMaeul
         {
             var uri = new Uri(baseAddress);
             bool secure = uri.Scheme == "https";
-#if UNITY_EDITOR || ELF_NETWORK_QA
+#if UNITY_EDITOR || ELF_NETWORK_QA || ELF_MEETING_LAB
             secure |= uri.Scheme == "http" && uri.IsLoopback;
 #endif
             if (!secure) throw new ArgumentException("HTTPS 주소가 필요합니다.");

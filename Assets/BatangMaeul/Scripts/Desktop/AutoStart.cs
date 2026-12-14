@@ -17,7 +17,11 @@ namespace BatangMaeul
     public static class AutoStart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+#if ELF_MEETING_LAB
+        const string ValueName = "ElfMeetingLab";
+#else
         const string ValueName = "BatangMaeul";
+#endif
 
         /// <summary>바꿀 수 있는지 (빌드된 앱에서만)</summary>
         public static bool Supported { get { return MaeulSpace.DesktopMode; } }
