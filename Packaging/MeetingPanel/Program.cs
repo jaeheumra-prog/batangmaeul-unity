@@ -11,6 +11,7 @@ internal sealed class MeetingPanel : Form
 {
     private readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
     private readonly Label status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
+    private readonly Panel bar = new Panel { Height = 36, Dock = DockStyle.Top, BackColor = Color.FromArgb(41,36,63) };
     private readonly Uri page;
     private const string Origin = "http://127.0.0.1:18146";
     private string accessToken;
@@ -48,7 +49,8 @@ internal sealed class MeetingPanel : Form
         AutoScaleMode = AutoScaleMode.None;
         var close = new Button { Text = "패널 닫기 · 통화 종료", AutoSize = true, Dock = DockStyle.Right };
         close.Click += (s,e) => Close();
-        var bar = new Panel { Height = 34, Dock = DockStyle.Top, BackColor = Color.FromArgb(231,240,234) };
+        status.BackColor = Color.FromArgb(255,234,207);
+        status.ForeColor = Color.FromArgb(61,38,26);
         bar.Controls.Add(close);
         bar.Controls.Add(retry);
         Controls.Add(web);
@@ -102,7 +104,12 @@ internal sealed class MeetingPanel : Form
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;
-                core.NavigationStarting += (s,e) => { e.Cancel = !Allowed(e.Uri); };
+                core.NavigationStarting += (s,e) => { e.Cancel = !Allowed(e.Uri); if (!e.Cancel) bar.Visible = true; };
+                core.WebMessageReceived += (s,e) => {
+                    if (!Allowed(e.Source)) return;
+                    if (e.WebMessageAsJson == "\"panel-ready\"") bar.Visible = false;
+                    if (e.WebMessageAsJson == "\"close-panel\"") BeginInvoke(new Action(Close));
+                };
                 core.NewWindowRequested += (s,e) => e.Handled = true;
                 core.PermissionRequested += (s,e) => {
                     e.SavesInProfile = false;
@@ -129,6 +136,7 @@ internal sealed class MeetingPanel : Form
 
     private void Failure(string message)
     {
+        bar.Visible = true;
         status.Text = message;
         status.Visible = retry.Visible = true;
         web.Visible = false;
