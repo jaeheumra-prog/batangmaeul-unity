@@ -31,6 +31,14 @@ namespace BatangMaeul.EditorTools
                     extraScriptingDefines = new[] {"ELF_MEETING_LAB"}
                 });
                 if (build.summary.result != BuildResult.Succeeded) throw new Exception("Meeting lab build failed");
+                using var panelBuild = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+                    FileName = "dotnet",
+                    Arguments = "publish Packaging/MeetingPanel/MeetingPanel.csproj -c Release -o Builds/MeetingLab/MeetingPanel --nologo",
+                    WorkingDirectory = Directory.GetParent(Application.dataPath).FullName,
+                    UseShellExecute = false, CreateNoWindow = true
+                });
+                panelBuild.WaitForExit();
+                if (panelBuild.ExitCode != 0) throw new Exception("Meeting panel build failed");
             }
             finally
             {

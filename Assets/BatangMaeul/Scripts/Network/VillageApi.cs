@@ -17,6 +17,9 @@ namespace BatangMaeul
 #endif
         readonly string address;
         public string Token { private get; set; }
+#if ELF_MEETING_LAB
+        internal string MeetingSession => Token;
+#endif
         string refreshToken;
         DateTime renewAt = DateTime.MaxValue;
         readonly SemaphoreSlim renewal = new SemaphoreSlim(1, 1);

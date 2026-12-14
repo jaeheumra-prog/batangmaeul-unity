@@ -150,6 +150,9 @@ namespace BatangMaeul.Village
 
         void OnDestroy()
         {
+#if ELF_MEETING_LAB && UNITY_STANDALONE_WIN
+            StopPanel();
+#endif
             if (mailImeActive) Input.imeCompositionMode = IMECompositionMode.Auto;
             foreach (Texture2D icon in statusIcons.Values) Destroy(icon);
             if (foldedLight != null) Destroy(foldedLight);
@@ -845,6 +848,15 @@ namespace BatangMaeul.Village
             if (plaza == null) return;
             Vector3 screen = camera.WorldToScreenPoint(plaza.position + Vector3.up * MaeulSpace.ArtScale);
             float y = Screen.height - screen.y;
+#if ELF_MEETING_LAB && UNITY_STANDALONE_WIN
+            if (Team is ServerTeamLink online)
+            {
+                string label = openingPanel ? "회의실 여는 중…" : panel == null ? "회의 광장 열기" : "회의 패널 닫기";
+                if (GUI.Button(new Rect(screen.x - 68f, y - 10f, 136f, 28f), label, MaeulGui.Button))
+                    TogglePanel(online);
+                return;
+            }
+#endif
             if (activeMeeting == null)
             {
                 DrawBoardSummary("회의 광장", screen.x, y + 8f);
@@ -911,6 +923,9 @@ namespace BatangMaeul.Village
 
         void Update()
         {
+#if ELF_MEETING_LAB && UNITY_STANDALONE_WIN
+            UpdatePanel();
+#endif
             // 배달 중인 엘프가 사라지지 않도록 복귀한 뒤 새 작업 영역에 맞춘다.
             Rect bounds = CurrentBounds();
             float scale = MaeulSpace.ArtScale;

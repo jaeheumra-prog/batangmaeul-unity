@@ -215,10 +215,7 @@ namespace BatangMaeul
                 {
                     int id = (int)team["team_id"];
                     if (GUILayout.Button((string)team["team_name"])) Run(() => Enter(id, ""));
-#if ELF_MEETING_LAB
-                    if (GUILayout.Button("이 마을 회의 · AI 메모 열기"))
-                        Application.OpenURL(VillageApi.PublicAddress + "/lab/?team=" + id);
-#endif
+
                     if ((bool)team["is_owner"] && GUILayout.Button("이 마을 초대 코드 재발급·복사"))
                         Run(async () => {
                             var row = await api.Json("POST", "/teams/" + id + "/invite");

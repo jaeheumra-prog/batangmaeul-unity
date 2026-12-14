@@ -17,3 +17,7 @@
 .env
 *.pfx
 *.jks
+
+!Packaging/MeetingPanel/MeetingPanel.csproj
+/Packaging/MeetingPanel/bin/
+/Packaging/MeetingPanel/obj/

@@ -15,6 +15,9 @@ namespace BatangMaeul
     public sealed class ServerTeamLink : MonoBehaviour, ITeamLink
     {
         public VillageApi Api { get; private set; }
+#if ELF_MEETING_LAB
+        internal int TeamId { get; private set; }
+#endif
         string path;
         readonly SemaphoreSlim requests = new SemaphoreSlim(1);
         readonly Dictionary<int, int> unread = new Dictionary<int, int>();
@@ -54,6 +57,9 @@ namespace BatangMaeul
 
         public async Task Connect(VillageApi api, int teamId, string invite)
         {
+#if ELF_MEETING_LAB
+            TeamId = teamId;
+#endif
             Api = api;
             path = "/teams/" + teamId;
             TeamCode = invite ?? "";
