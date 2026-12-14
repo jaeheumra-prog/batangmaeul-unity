@@ -171,7 +171,7 @@ namespace BatangMaeul
                 var font = GUI.skin.font;
                 GUI.skin.font = MaeulGui.SystemFont;
                 GUILayout.BeginArea(new Rect((Screen.width - width) / 2, Mathf.Max(4, (Screen.height - 190) / 2), width, 186), GUI.skin.box);
-                GUILayout.Label("바탕화면 마을 " + update.VersionText + " 업데이트");
+                GUILayout.Label("옆집엘프 " + update.VersionText + " 업데이트");
                 GUILayout.Label(downloading ? "설치 파일 다운로드 중 · " + Mathf.RoundToInt(downloadProgress * 100) + "%" :
                     "현재 버전 " + Application.version + " · 업데이트하면 앱이 닫히고 설치 화면이 열립니다.");
                 if (updateError.Length > 0) GUILayout.Label(updateError);
@@ -191,7 +191,7 @@ namespace BatangMaeul
             if (releasePanel) GUI.depth = -50;
             GUILayout.BeginArea(new Rect((Screen.width-w)/2, Mathf.Max(4, (Screen.height-480)/2), w, 475), GUI.skin.window);
             scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label(expired ? "다시 로그인해 주세요" : "바탕화면 마을");
+            GUILayout.Label(expired ? "다시 로그인해 주세요" : "옆집엘프");
             GUI.enabled = !busy;
             if (releasePanel) DrawReleasePanel();
             else if (teams == null || expired)

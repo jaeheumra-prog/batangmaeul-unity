@@ -8,9 +8,9 @@
 
 [Setup]
 AppId={{AC511B50-CA4A-44B5-8B9C-74AF9B209601}
-AppName=바탕화면 마을
+AppName=옆집엘프
 AppVersion={#AppVersion}
-AppPublisher=BatangMaeul
+AppPublisher=옆집엘프
 VersionInfoVersion={#AppVersion}
 DefaultDirName={localappdata}\Programs\BatangMaeul
 PrivilegesRequired=lowest
@@ -36,12 +36,16 @@ Name: "desktopicon"; Description: "바탕 화면에 바로 가기 만들기"; Fl
 Source: "{#PlayerDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "BatangMaeul.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{userprograms}\바탕화면 마을.lnk"
+Type: files; Name: "{userdesktop}\바탕화면 마을.lnk"
+
 [Icons]
-Name: "{userprograms}\바탕화면 마을"; Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; IconFilename: "{app}\BatangMaeul.ico"
-Name: "{userdesktop}\바탕화면 마을"; Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; IconFilename: "{app}\BatangMaeul.ico"; Tasks: desktopicon
+Name: "{userprograms}\옆집엘프"; Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; IconFilename: "{app}\BatangMaeul.ico"
+Name: "{userdesktop}\옆집엘프"; Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; IconFilename: "{app}\BatangMaeul.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; Description: "바탕화면 마을 실행"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\BatangMaeul.exe"; WorkingDir: "{app}"; Description: "옆집엘프 실행"; Flags: postinstall nowait skipifsilent
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

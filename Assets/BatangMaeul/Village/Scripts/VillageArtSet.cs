@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BatangMaeul.Village
 {
-    [CreateAssetMenu(fileName = "VillageArtSet", menuName = "바탕화면 마을/마을 그림")]
+    [CreateAssetMenu(fileName = "VillageArtSet", menuName = "옆집엘프/마을 그림")]
     public class VillageArtSet : ScriptableObject
     {
         [Header("마을 이미지")]

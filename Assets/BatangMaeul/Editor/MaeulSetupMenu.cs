@@ -1,5 +1,5 @@
 ﻿// ─────────────────────────────────────────────────────────────
-// MaeulSetupMenu.cs  —  유니티 위쪽 메뉴에 "바탕화면 마을"을 추가 (에디터 전용)
+// MaeulSetupMenu.cs  —  유니티 위쪽 메뉴에 "옆집엘프"을 추가 (에디터 전용)
 //
 //  1. 플레이어 설정 맞추기 : 투명 창에 필요한 설정을 한 번에 (DX11, DXGI 플립 끄기, 창 모드 등)
 //  2. 시험 씬 만들기       : MaeulTest 씬을 만들고 빌드 목록에 넣음
@@ -24,7 +24,7 @@ namespace BatangMaeul.EditorTools
         const string ScenePath = SceneFolder + "/MaeulTest.unity";
         const string BuildPath = "Builds/MaeulTest/BatangMaeulTest.exe";
 
-        [MenuItem("바탕화면 마을/1. 플레이어 설정 맞추기", false, 1)]
+        [MenuItem("옆집엘프/1. 플레이어 설정 맞추기", false, 1)]
         public static void ApplyPlayerSettings()
         {
             StringBuilder log = new StringBuilder("[마을] 플레이어 설정을 맞췄어요\n");
@@ -53,21 +53,21 @@ namespace BatangMaeul.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log(log.ToString());
-            EditorUtility.DisplayDialog("바탕화면 마을", "투명 창에 필요한 플레이어 설정을 맞췄어요.\n(자세한 내용은 Console 창)", "확인");
+            EditorUtility.DisplayDialog("옆집엘프", "투명 창에 필요한 플레이어 설정을 맞췄어요.\n(자세한 내용은 Console 창)", "확인");
         }
 
-        [MenuItem("바탕화면 마을/2. 시험 씬 만들기", false, 2)]
+        [MenuItem("옆집엘프/2. 시험 씬 만들기", false, 2)]
         public static void CreateTestScene()
         {
             if (EditorApplication.isPlaying)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "플레이 중에는 못 만들어요. 먼저 플레이를 멈춰 주세요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "플레이 중에는 못 만들어요. 먼저 플레이를 멈춰 주세요.", "확인");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             if (File.Exists(ScenePath) &&
-                !EditorUtility.DisplayDialog("바탕화면 마을", "MaeulTest 씬이 이미 있어요. 새로 만들까요?", "새로 만들기", "취소"))
+                !EditorUtility.DisplayDialog("옆집엘프", "MaeulTest 씬이 이미 있어요. 새로 만들까요?", "새로 만들기", "취소"))
                 return;
 
             if (!AssetDatabase.IsValidFolder(SceneFolder))
@@ -92,12 +92,12 @@ namespace BatangMaeul.EditorTools
             Debug.Log("[마을] 시험 씬을 만들었어요: " + ScenePath + " (빌드는 메뉴 3번이 이 씬만 따로 만듦)");
         }
 
-        [MenuItem("바탕화면 마을/3. 빌드하고 폴더 열기", false, 3)]
+        [MenuItem("옆집엘프/3. 빌드하고 폴더 열기", false, 3)]
         public static void BuildAndReveal()
         {
             if (!File.Exists(ScenePath))
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "먼저 '2. 시험 씬 만들기'를 눌러 주세요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "먼저 '2. 시험 씬 만들기'를 눌러 주세요.", "확인");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -116,11 +116,11 @@ namespace BatangMaeul.EditorTools
             }
             else
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "빌드가 실패했어요. Console 창의 빨간 글씨를 캡처해서 보내 주세요.\n결과: " + report.summary.result, "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "빌드가 실패했어요. Console 창의 빨간 글씨를 캡처해서 보내 주세요.\n결과: " + report.summary.result, "확인");
             }
         }
 
-        [MenuItem("바탕화면 마을/설정 상태 보기", false, 20)]
+        [MenuItem("옆집엘프/설정 상태 보기", false, 20)]
         public static void ShowStatus()
         {
             StringBuilder b = new StringBuilder("[마을] 지금 설정\n");

@@ -3,7 +3,7 @@
 //
 //  팀원이 만든 마을 그림 묶음(Village/Resources/VillageArtSet)은 그림을 '파일 번호 + Sprite 번호'로 가리킨다.
 //  컴퓨터에 따라 유니티가 그 Sprite를 만들어 두지 않으면 칸이 비어(Missing) 마을이 네모로 그려진다.
-//  메뉴 "바탕화면 마을 > 마을 그림 다시 연결하기"는 비어 있는 칸만 Art/Village 그림으로 다시 채운다.
+//  메뉴 "옆집엘프 > 마을 그림 다시 연결하기"는 비어 있는 칸만 Art/Village 그림으로 다시 채운다.
 //  유니티가 Sprite를 안 만들어 둔 그림은 도구가 직접 만들어 묶음 안에 넣는다. 이미 잘 연결된 칸은 건드리지 않는다.
 //  ("엘프 그림 연결하기"를 누를 때도 마지막에 저절로 한 번 돈다)
 // ─────────────────────────────────────────────────────────────
@@ -26,10 +26,10 @@ namespace BatangMaeul.EditorTools
         static List<string> missing;
         static VillageArtSet owner;
 
-        [MenuItem("바탕화면 마을/마을 그림 다시 연결하기 (그림이 안 보일 때)", false, 48)]
+        [MenuItem("옆집엘프/마을 그림 다시 연결하기 (그림이 안 보일 때)", false, 48)]
         static void Menu()
         {
-            EditorUtility.DisplayDialog("바탕화면 마을", Repair(), "확인");
+            EditorUtility.DisplayDialog("옆집엘프", Repair(), "확인");
         }
 
         /// <summary>비어 있는 칸만 채운다. 결과 문장을 돌려준다 (마을 묶음이 없으면 빈 문자열)</summary>

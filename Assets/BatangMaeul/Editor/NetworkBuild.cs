@@ -36,7 +36,7 @@ namespace BatangMaeul.EditorTools
         public static void Windows()
         {
             MaeulSetupMenu.ApplyPlayerSettings();
-            PlayerSettings.productName = "BatangMaeul";
+            PlayerSettings.productName = "옆집엘프";
             PlayerSettings.companyName = "BatangMaeul";
             const string scene = "Assets/BatangMaeul/Scenes/Maeul.unity";
             if (!File.Exists(scene)) MaeulMainMenu.CreateMainScene();

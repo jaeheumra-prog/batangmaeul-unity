@@ -1,8 +1,8 @@
 ﻿// ─────────────────────────────────────────────────────────────
 // MaeulMainMenu.cs  —  본 앱 씬 만들기 / 본 앱 빌드 (에디터 전용)
 //
-//  바탕화면 마을 > 본 앱: 씬 만들기          → Assets/BatangMaeul/Scenes/Maeul.unity
-//  바탕화면 마을 > 본 앱: 빌드하고 폴더 열기  → Builds/BatangMaeul/BatangMaeul.exe
+//  옆집엘프 > 본 앱: 씬 만들기          → Assets/BatangMaeul/Scenes/Maeul.unity
+//  옆집엘프 > 본 앱: 빌드하고 폴더 열기  → Builds/BatangMaeul/BatangMaeul.exe
 //  (1주차 시험 씬·빌드 메뉴는 그대로 둠)
 // ─────────────────────────────────────────────────────────────
 using System;
@@ -20,17 +20,17 @@ namespace BatangMaeul.EditorTools
         const string ScenePath = SceneFolder + "/Maeul.unity";
         const string BuildPath = "Builds/BatangMaeul/BatangMaeul.exe";
 
-        [MenuItem("바탕화면 마을/본 앱: 씬 만들기", false, 30)]
+        [MenuItem("옆집엘프/본 앱: 씬 만들기", false, 30)]
         public static void CreateMainScene()
         {
             if (EditorApplication.isPlaying)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "플레이 중에는 못 만들어요. 먼저 플레이를 멈춰 주세요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "플레이 중에는 못 만들어요. 먼저 플레이를 멈춰 주세요.", "확인");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (File.Exists(ScenePath) &&
-                !EditorUtility.DisplayDialog("바탕화면 마을", "Maeul 씬이 이미 있어요. 새로 만들까요?", "새로 만들기", "취소"))
+                !EditorUtility.DisplayDialog("옆집엘프", "Maeul 씬이 이미 있어요. 새로 만들까요?", "새로 만들기", "취소"))
                 return;
 
             if (!AssetDatabase.IsValidFolder(SceneFolder)) AssetDatabase.CreateFolder("Assets/BatangMaeul", "Scenes");
@@ -53,12 +53,12 @@ namespace BatangMaeul.EditorTools
             Debug.Log("[마을] 본 앱 씬을 만들었어요: " + ScenePath + " · ▶ Play 를 누르세요");
         }
 
-        [MenuItem("바탕화면 마을/본 앱: 빌드하고 폴더 열기", false, 31)]
+        [MenuItem("옆집엘프/본 앱: 빌드하고 폴더 열기", false, 31)]
         public static void BuildMain()
         {
             if (!File.Exists(ScenePath))
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "먼저 '본 앱: 씬 만들기'를 눌러 주세요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "먼저 '본 앱: 씬 만들기'를 눌러 주세요.", "확인");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -81,7 +81,7 @@ namespace BatangMaeul.EditorTools
             }
             else
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "빌드가 실패했어요. Console 창의 빨간 글씨를 캡처해서 보내 주세요.\n결과: " + report.summary.result, "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "빌드가 실패했어요. Console 창의 빨간 글씨를 캡처해서 보내 주세요.\n결과: " + report.summary.result, "확인");
             }
         }
     }

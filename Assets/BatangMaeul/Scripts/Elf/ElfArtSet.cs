@@ -1,7 +1,7 @@
 ﻿// ─────────────────────────────────────────────────────────────
 // ElfArtSet.cs  —  엘프 그림 묶음 (에셋·모션 팀 그림을 담는 상자)
 //
-//  · 메뉴 "바탕화면 마을 > 엘프 그림 연결하기"가 Art/Elf 폴더의 PNG를 읽어서 만들어 준다. 손으로 만들 필요 없음.
+//  · 메뉴 "옆집엘프 > 엘프 그림 연결하기"가 Art/Elf 폴더의 PNG를 읽어서 만들어 준다. 손으로 만들 필요 없음.
 //      - Art/Elf 에 바로 그림이 있으면       → Resources/ElfArtSet.asset 하나
 //      - Art/Elf/santa, stripe, hood 처럼 종류별 폴더에 있으면
 //                                          → Resources/ElfArtSets/ElfArtSet_종류.asset 여러 개
@@ -21,7 +21,7 @@ using UnityEngine;
 
 namespace BatangMaeul
 {
-    [CreateAssetMenu(fileName = "ElfArtSet", menuName = "바탕화면 마을/엘프 그림 묶음")]
+    [CreateAssetMenu(fileName = "ElfArtSet", menuName = "옆집엘프/엘프 그림 묶음")]
     public class ElfArtSet : ScriptableObject
     {
         public const string ResourcePath = "ElfArtSet";

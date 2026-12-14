@@ -5,7 +5,7 @@
 //  마을 띠(파트너)     : VillageStrip  (파트너가 보낸 Village 폴더로 바꿔 끼우면 그대로 연결됨)
 //  팀 데이터           : 진짜 연결(서버 또는 4대 연결)이 생기기 전까지 MockTeamLink(가짜 팀원)
 //
-//  메뉴 "바탕화면 마을 > 본 앱: 씬 만들기" 를 누르면 이게 붙은 씬(Maeul.unity)이 생긴다.
+//  메뉴 "옆집엘프 > 본 앱: 씬 만들기" 를 누르면 이게 붙은 씬(Maeul.unity)이 생긴다.
 // ─────────────────────────────────────────────────────────────
 using BatangMaeul.Shared;
 using BatangMaeul.Village;
@@ -55,7 +55,7 @@ namespace BatangMaeul
 
             if (!Win32.Supported)
             {
-                Debug.LogWarning("[마을] 바탕화면 마을은 윈도우에서만 동작해요.");
+                Debug.LogWarning("[마을] 옆집엘프은 윈도우에서만 동작해요.");
                 enabled = false;
                 return;
             }

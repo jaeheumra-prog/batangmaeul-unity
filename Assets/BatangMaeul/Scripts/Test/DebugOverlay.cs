@@ -56,7 +56,7 @@ namespace BatangMaeul
                 return;
             }
 
-            panel = GUILayout.Window(WindowId, panel, DrawPanel, "바탕화면 마을 · 1주차 시험", MaeulGui.Window, GUILayout.Width(340f));
+            panel = GUILayout.Window(WindowId, panel, DrawPanel, "옆집엘프 · 1주차 시험", MaeulGui.Window, GUILayout.Width(340f));
             panel.x = Mathf.Clamp(panel.x, 0f, Mathf.Max(0f, Screen.width - panel.width));
             panel.y = Mathf.Clamp(panel.y, 0f, Mathf.Max(0f, Screen.height - 40f));
         }
@@ -130,7 +130,7 @@ namespace BatangMaeul
         {
             DesktopState s = DesktopState.Current;
             StringBuilder b = new StringBuilder(4096);
-            b.AppendLine("[바탕화면 마을 1주차 보고서] " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+            b.AppendLine("[옆집엘프 1주차 보고서] " + DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
             b.AppendLine("모드: " + (MaeulSpace.DesktopMode ? "빌드(바탕화면)" : "에디터 미리보기"));
             b.AppendLine("Unity " + Application.unityVersion + " · 그래픽 " + SystemInfo.graphicsDeviceType + " · " + SystemInfo.operatingSystem);
             b.AppendLine("투명 창: " + UniWinBridge.Status);

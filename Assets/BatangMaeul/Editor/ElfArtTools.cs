@@ -9,22 +9,22 @@
 //       · 좌우로 반복해서 까는 그림(village_band_bg, village_ground, village_bulb_wire)은 Repeat
 //       · UI 그림은 읽기 허용 (배율 100%에서 반으로 줄여 쓰려고)
 //
-//  2) 메뉴 "바탕화면 마을 > 엘프 그림 연결하기"
+//  2) 메뉴 "옆집엘프 > 엘프 그림 연결하기"
 //     Art/Elf 의 elf_동작_번호(_hat/_cloth).png, item_*.png, door(_open).png 를 읽어서 엘프 그림 묶음을 만든다.
 //       · Art/Elf/santa, stripe, hood 처럼 종류별 폴더가 있으면 종류마다 하나씩
 //         (Resources/ElfArtSets/ElfArtSet_종류.asset). 멤버 자리 번호로 종류가 정해진다.
 //       · Art/Elf/elf_points.json 이 있으면 종류별 Carry 손 위치를 읽는다.
 //
-//  3) 메뉴 "바탕화면 마을 > 시험용 엘프 그림 만들기"
+//  3) 메뉴 "옆집엘프 > 시험용 엘프 그림 만들기"
 //     진짜 그림이 오기 전에 연결이 잘 되는지 보려고, Art/Elf_Test 에 규칙대로 된 가짜 PNG를 만든다.
 //     Art/Elf 에 진짜 그림이 하나라도 있으면 '연결하기'는 항상 진짜 그림을 먼저 쓴다.
 //
-//  4) 메뉴 "바탕화면 마을 > 엘프 그림 연결 끊기" → 임시 그림으로 돌아감
+//  4) 메뉴 "옆집엘프 > 엘프 그림 연결 끊기" → 임시 그림으로 돌아감
 //
 //  ※ 그림이 Sprite로 안 들어와 있으면 '연결하기'가 먼저 설정을 고친다.
-//    따로 고치려면 메뉴 "바탕화면 마을 > 그림 설정 다시 맞추기 (Art 폴더)"
+//    따로 고치려면 메뉴 "옆집엘프 > 그림 설정 다시 맞추기 (Art 폴더)"
 //
-//  5) 메뉴 "바탕화면 마을 > UI 그림 연결하기 / UI 그림 연결 끊기"
+//  5) 메뉴 "옆집엘프 > UI 그림 연결하기 / UI 그림 연결 끊기"
 //     Art/UI 의 ui_*.png 와 ui_sizes.json(9-slice 테두리), 갈무리11 글꼴을 읽어서 Resources/UiArtSet.asset 을 만든다.
 // ─────────────────────────────────────────────────────────────
 using System.Collections.Generic;
@@ -141,11 +141,11 @@ namespace BatangMaeul.EditorTools
             return count;
         }
 
-        [MenuItem("바탕화면 마을/그림 설정 다시 맞추기 (Art 폴더)", false, 39)]
+        [MenuItem("옆집엘프/그림 설정 다시 맞추기 (Art 폴더)", false, 39)]
         static void FixMenu()
         {
             int n = FixFolder(ArtRoot);
-            EditorUtility.DisplayDialog("바탕화면 마을",
+            EditorUtility.DisplayDialog("옆집엘프",
                 n == 0 ? "Art 폴더 그림 설정이 모두 맞아요." : "그림 " + n + "장의 설정을 고쳐서 다시 가져왔어요.", "확인");
         }
     }
@@ -186,13 +186,13 @@ namespace BatangMaeul.EditorTools
 
         // ───────────── 연결하기 ─────────────
 
-        [MenuItem("바탕화면 마을/엘프 그림 연결하기", false, 40)]
+        [MenuItem("옆집엘프/엘프 그림 연결하기", false, 40)]
         public static void LinkMenu()
         {
             string folder = HasElfPngs(ElfFolder) ? ElfFolder : HasElfPngs(TestFolder) ? TestFolder : null;
             if (folder == null)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을",
+                EditorUtility.DisplayDialog("옆집엘프",
                     "엘프 그림이 아직 없어요.\n\nAssets/BatangMaeul/Art/Elf 에 elf_idle_01.png 같은 그림을 넣거나, " +
                     "'시험용 엘프 그림 만들기'를 먼저 눌러 보세요.", "확인");
                 return;
@@ -201,10 +201,10 @@ namespace BatangMaeul.EditorTools
             // 마을 그림 묶음(팀원)에 빈 칸이 있으면 같이 채운다
             string village = VillageArtRepair.Repair();
             if (!string.IsNullOrEmpty(village)) report += "\n\n[마을] " + village;
-            EditorUtility.DisplayDialog("바탕화면 마을", report, "확인");
+            EditorUtility.DisplayDialog("옆집엘프", report, "확인");
         }
 
-        [MenuItem("바탕화면 마을/엘프 그림 연결 끊기", false, 42)]
+        [MenuItem("옆집엘프/엘프 그림 연결 끊기", false, 42)]
         public static void Unlink()
         {
             bool any = AssetDatabase.LoadAssetAtPath<ElfArtSet>(SetPath) != null;
@@ -212,7 +212,7 @@ namespace BatangMaeul.EditorTools
             if (AssetDatabase.IsValidFolder(VariantsFolder)) { AssetDatabase.DeleteAsset(VariantsFolder); any = true; }
             if (!any)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "연결된 엘프 그림이 없어요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "연결된 엘프 그림이 없어요.", "확인");
                 return;
             }
             Debug.Log("[마을] 엘프 그림 연결을 끊었어요. 다음 Play부터 임시 그림을 써요.");
@@ -539,7 +539,7 @@ namespace BatangMaeul.EditorTools
 
         // ───────────── 시험용 그림 만들기 ─────────────
 
-        [MenuItem("바탕화면 마을/시험용 엘프 그림 만들기", false, 41)]
+        [MenuItem("옆집엘프/시험용 엘프 그림 만들기", false, 41)]
         public static void MakeTestArt()
         {
             string full = Path.Combine(Path.GetDirectoryName(Application.dataPath), TestFolder);
@@ -568,7 +568,7 @@ namespace BatangMaeul.EditorTools
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             string report = Link(TestFolder);
-            EditorUtility.DisplayDialog("바탕화면 마을",
+            EditorUtility.DisplayDialog("옆집엘프",
                 "시험용 그림 " + count + "장을 " + TestFolder + " 에 만들었어요.\n\n" + report +
                 "\n진짜 그림이 Art/Elf 에 들어오면 '엘프 그림 연결하기'를 다시 누르세요. 진짜 그림이 먼저 쓰여요.", "확인");
         }

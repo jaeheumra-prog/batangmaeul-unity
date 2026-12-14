@@ -1,11 +1,11 @@
 // ─────────────────────────────────────────────────────────────
 // UiArtTools.cs  —  UI 그림 연결 (에디터 전용)
 //
-//  메뉴 "바탕화면 마을 > UI 그림 연결하기"
+//  메뉴 "옆집엘프 > UI 그림 연결하기"
 //    Art/UI 의 ui_*.png, ui_sizes.json(9-slice 테두리), 갈무리11 글꼴을 읽어서 Resources/UiArtSet.asset 을 만든다.
 //    다음 Play부터 창·버튼·말풍선·이름표·메뉴·접기 탭이 에셋팀 그림으로 바뀐다 (MaeulGui).
-//  메뉴 "바탕화면 마을 > UI 글꼴: 갈무리11 쓰기 / 맑은 고딕으로" → 글꼴만 따로 켜고 끔 (연결하면 기본은 켜짐)
-//  메뉴 "바탕화면 마을 > UI 그림 연결 끊기" → 예전 단색 상자로 돌아감
+//  메뉴 "옆집엘프 > UI 글꼴: 갈무리11 쓰기 / 맑은 고딕으로" → 글꼴만 따로 켜고 끔 (연결하면 기본은 켜짐)
+//  메뉴 "옆집엘프 > UI 그림 연결 끊기" → 예전 단색 상자로 돌아감
 // ─────────────────────────────────────────────────────────────
 using System.Collections.Generic;
 using System.IO;
@@ -36,12 +36,12 @@ namespace BatangMaeul.EditorTools
             "ui_menu_icon_calendar", "ui_icon_check", "ui_swatch", "ui_swatch_ring",
         };
 
-        [MenuItem("바탕화면 마을/UI 그림 연결하기", false, 44)]
+        [MenuItem("옆집엘프/UI 그림 연결하기", false, 44)]
         public static void LinkMenu()
         {
             if (!AssetDatabase.IsValidFolder(UiFolder))
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "Assets/BatangMaeul/Art/UI 폴더가 없어요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "Assets/BatangMaeul/Art/UI 폴더가 없어요.", "확인");
                 return;
             }
 
@@ -91,14 +91,14 @@ namespace BatangMaeul.EditorTools
             if (unreadable.Count > 0)
                 sb.AppendLine("\n※ 읽기 허용이 꺼진 그림이 있어요: " + string.Join(", ", unreadable.ToArray()) +
                     "\n메뉴 '그림 설정 다시 맞추기 (Art 폴더)'를 눌러 주세요 (배율 100%에서 반으로 줄일 때 필요).");
-            EditorUtility.DisplayDialog("바탕화면 마을", sb.ToString(), "확인");
+            EditorUtility.DisplayDialog("옆집엘프", sb.ToString(), "확인");
             Debug.Log("[마을] " + sb.ToString().Replace("\n", " "));
         }
 
-        [MenuItem("바탕화면 마을/UI 글꼴: 갈무리11 쓰기", false, 46)]
+        [MenuItem("옆집엘프/UI 글꼴: 갈무리11 쓰기", false, 46)]
         static void FontOn() { SetFont(true); }
 
-        [MenuItem("바탕화면 마을/UI 글꼴: 맑은 고딕으로", false, 47)]
+        [MenuItem("옆집엘프/UI 글꼴: 맑은 고딕으로", false, 47)]
         static void FontOff() { SetFont(false); }
 
         static void SetFont(bool on)
@@ -106,30 +106,30 @@ namespace BatangMaeul.EditorTools
             UiArtSet set = AssetDatabase.LoadAssetAtPath<UiArtSet>(SetPath);
             if (set == null)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "먼저 'UI 그림 연결하기'를 눌러 주세요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "먼저 'UI 그림 연결하기'를 눌러 주세요.", "확인");
                 return;
             }
             if (set.font == null) set.font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (set.boldFont == null) set.boldFont = AssetDatabase.LoadAssetAtPath<Font>(BoldFontPath);
             if (on && set.font == null)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "글꼴 파일이 없어요: " + FontPath, "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "글꼴 파일이 없어요: " + FontPath, "확인");
                 return;
             }
             set.useFont = on;
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
-            EditorUtility.DisplayDialog("바탕화면 마을", on
+            EditorUtility.DisplayDialog("옆집엘프", on
                 ? "다음 Play부터 글자가 갈무리11(12px)로 바뀌어요."
                 : "다음 Play부터 맑은 고딕으로 돌아가요.", "확인");
         }
 
-        [MenuItem("바탕화면 마을/UI 그림 연결 끊기", false, 45)]
+        [MenuItem("옆집엘프/UI 그림 연결 끊기", false, 45)]
         public static void Unlink()
         {
             if (AssetDatabase.LoadAssetAtPath<UiArtSet>(SetPath) == null)
             {
-                EditorUtility.DisplayDialog("바탕화면 마을", "연결된 UI 그림이 없어요.", "확인");
+                EditorUtility.DisplayDialog("옆집엘프", "연결된 UI 그림이 없어요.", "확인");
                 return;
             }
             AssetDatabase.DeleteAsset(SetPath);

@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // UiArtSet.cs  —  UI 그림 묶음 (채영 UI 2차: 나무 테두리·눈 덮개 디자인)
 //
-//  · 메뉴 "바탕화면 마을 > UI 그림 연결하기"가 Art/UI 의 ui_*.png, ui_sizes.json(9-slice 테두리),
+//  · 메뉴 "옆집엘프 > UI 그림 연결하기"가 Art/UI 의 ui_*.png, ui_sizes.json(9-slice 테두리),
 //    갈무리11 글꼴을 읽어서 Assets/BatangMaeul/Resources/UiArtSet.asset 을 만든다.
 //    연결하면 MaeulGui 스타일(창·버튼·말풍선·이름표·입력 칸·메뉴 줄·접기 탭)이 이 그림으로 바뀐다.
 //  · 그림은 2배 크기. 화면 배율 150% 미만에서는 MaeulGui가 반으로 줄여(점 그대로) 쓴다.
@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace BatangMaeul
 {
-    [CreateAssetMenu(fileName = "UiArtSet", menuName = "바탕화면 마을/UI 그림 묶음")]
+    [CreateAssetMenu(fileName = "UiArtSet", menuName = "옆집엘프/UI 그림 묶음")]
     public class UiArtSet : ScriptableObject
     {
         public const string ResourcePath = "UiArtSet";

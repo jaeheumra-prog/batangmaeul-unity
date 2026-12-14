@@ -13,7 +13,7 @@ namespace BatangMaeul.Village
         const string AssetPath = ResourcePath + "/VillageArtSet.asset";
         static readonly string[] houseNames = { "red", "log", "mushroom", "timber" };
 
-        [MenuItem("바탕화면 마을/마을 그림 연결하기 (키트 4b)")]
+        [MenuItem("옆집엘프/마을 그림 연결하기 (키트 4b)")]
         static void Connect()
         {
             List<string> missing = new List<string>();
