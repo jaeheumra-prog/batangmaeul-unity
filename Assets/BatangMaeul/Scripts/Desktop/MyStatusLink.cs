@@ -183,6 +183,9 @@ namespace BatangMaeul
             }
 
             DateTime? until = OffActive ? (DateTime?)OffUntil : null;
+
+            // 12/15 회의 패널을 띄워 둔 동안은 무조건 "회의 중" (끝 시각 없음 = 마을 모닥불에 앉는 표시)
+            if (MyMeeting.InCall) { want = StatusCode.Meet; until = null; }
             if (me.Status == want && (Nullable.Equals(me.StatusUntil, until) || (me.StatusUntil.HasValue && until.HasValue && Math.Abs((me.StatusUntil.Value - until.Value).TotalMilliseconds) < 1)))
             {
                 lastPushed = want;

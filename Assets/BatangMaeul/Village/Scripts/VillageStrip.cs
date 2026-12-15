@@ -710,21 +710,26 @@ namespace BatangMaeul.Village
                         (meeting == null || schedule.StartAt < meeting.StartAt))
                         meeting = schedule;
                 }
-                if (activeMeeting == null && meeting != null) AutoUnfold();
+                // 12/15 회의 패널로 모인 사람 수 (정해 둔 회의가 없어도 이 사람들이 있으면 모닥불을 켬)
+                int calling = 0;
+                foreach (House house in houses.Values) if (MyMeeting.IsCalling(house.Member)) calling++;
+                bool wasOpen = MeetingOpen;
                 activeMeeting = meeting;
+                callers = calling;
+                if (!wasOpen && MeetingOpen) AutoUnfold();
 
                 departingGuests.Clear();
                 foreach (KeyValuePair<int, MeetingGuest> entry in meetingGuests)
                 {
                     if (entry.Value.Moving) continue;
-                    if (activeMeeting == null ||
+                    if (!MeetingOpen ||
                         !houses.TryGetValue(entry.Key, out House home) ||
                         !AttendsMeeting(home.Member)) departingGuests.Add(entry.Key);
                 }
                 foreach (int id in departingGuests)
                     StartCoroutine(WalkMeetingGuestHome(id, meetingGuests[id]));
 
-                if (activeMeeting != null)
+                if (MeetingOpen)
                 {
                     foreach (House house in houses.Values)
                     {
@@ -735,7 +740,7 @@ namespace BatangMaeul.Village
                 }
             }
 
-            bool lit = activeMeeting != null;
+            bool lit = MeetingOpen;
             int frame = Mathf.FloorToInt(clock * 8f) % 4;
             Sprite[] artFrames = villageArt == null ? null : villageArt.village_campfire_on;
             Sprite art = lit && artFrames != null && artFrames.Length > 0 ? artFrames[frame % artFrames.Length] : null;
@@ -755,9 +760,15 @@ namespace BatangMaeul.Village
             flameCore.localScale = new Vector3(0.14f * scale, rise * 0.55f * scale, 1f);
         }
 
-        static bool AttendsMeeting(MemberState member)
+        /// <summary>12/15 정해 둔 회의(일정) 중이거나, 누군가 회의 패널을 띄워 둔 동안 = 모닥불이 켜짐</summary>
+        bool MeetingOpen { get { return activeMeeting != null || callers > 0; } }
+        int callers;
+
+        /// <summary>모닥불에 앉을 사람: 일정 회의 중이면 "회의 중"인 사람 모두, 패널 회의만 있으면 패널을 띄운 사람만</summary>
+        bool AttendsMeeting(MemberState member)
         {
-            return member.Online && member.Status == "meet";
+            if (activeMeeting != null) return member.Online && member.Status == "meet";
+            return MyMeeting.IsCalling(member);
         }
 
         void TryBringLocalMeetingElf(int memberId)
@@ -770,8 +781,7 @@ namespace BatangMaeul.Village
             {
                 if (this == null) return;
                 plazaLocalPending = false;
-                if (activeMeeting != null && DateTime.Now < activeMeeting.EndAt &&
-                    houses.TryGetValue(memberId, out House home) && AttendsMeeting(home.Member))
+                if (MeetingOpen && houses.TryGetValue(memberId, out House home) && AttendsMeeting(home.Member))
                     AddMeetingGuest(home, elf);
                 else
                     elf.ComeBackToDesktop();
@@ -920,23 +930,53 @@ namespace BatangMaeul.Village
             if (plaza == null) return;
             Vector3 screen = camera.WorldToScreenPoint(plaza.position + Vector3.up * MaeulSpace.ArtScale);
             float y = Screen.height - screen.y;
+            float k = MaeulGui.K;
+            // 12/15 일정이 없어도 회의 패널로 모인 사람이 있으면 "회의 중 · n명"
+            string calling = activeMeeting == null && callers > 0 ? "회의 중 · " + callers + "명" : null;
+            // 12/15 회의 광장 시안: 마을 모닥불을 누르면 회의실(회의 패널)이 열림
+            float artScale = MaeulSpace.ArtScale;
+            Vector3 fireLow = camera.WorldToScreenPoint(plaza.position + new Vector3(-0.32f * artScale, -0.10f * artScale, 0f));
+            Vector3 fireHigh = camera.WorldToScreenPoint(plaza.position + new Vector3(0.32f * artScale, 0.55f * artScale, 0f));
+            Rect fireArea = Rect.MinMaxRect(fireLow.x, Screen.height - fireHigh.y, fireHigh.x, Screen.height - fireLow.y);
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             if (Team is ServerTeamLink online)
             {
-                string label = openingPanel ? "회의실 여는 중…" : panel == null ? "회의 광장 열기" : "회의 패널 닫기";
+                if (panel == null && !openingPanel && FireClicked(fireArea)) TogglePanel(online);
+                string label = openingPanel ? "회의실 여는 중…" : panel != null ? "회의 패널 닫기" : calling != null ? "회의 참여하기" : "회의 광장 열기";
                 float panelY = activeMeeting == null ? y - 10f : y + 24f * MaeulGui.K;
                 if (GUI.Button(new Rect(screen.x - 68f, panelY, 136f, 28f), label, MaeulGui.Button))
                     TogglePanel(online);
-                if (activeMeeting == null) return;
+                if (activeMeeting == null)
+                {
+                    if (calling != null) DrawBoardSummary(calling, screen.x, y - 33f * k);
+                    return;
+                }
+            }
+#elif UNITY_EDITOR
+            // 12/15 에디터 시험용: 회의 패널(윈도우 빌드에만 있음) 대신 "패널을 띄운 것처럼" 켜고 끄기
+            if (Team is ServerTeamLink)
+            {
+                if (!MyMeeting.InCall && FireClicked(fireArea)) { MyMeeting.SetInCall(true); nextMeetingCheck = 0f; }
+                string label = MyMeeting.InCall ? "회의 나가기 (에디터)" : "회의 참여 (에디터 시험)";
+                float panelY = activeMeeting == null ? y - 10f : y + 24f * k;
+                if (GUI.Button(new Rect(screen.x - 74f * k, panelY, 148f * k, 28f * k), label, MaeulPanel.NoFixed(MaeulGui.Button)))
+                {
+                    MyMeeting.SetInCall(!MyMeeting.InCall);
+                    nextMeetingCheck = 0f;
+                }
+                if (activeMeeting == null)
+                {
+                    if (calling != null) DrawBoardSummary(calling, screen.x, y - 33f * k);
+                    return;
+                }
             }
 #endif
             if (activeMeeting == null)
             {
-                DrawBoardSummary("회의 광장", screen.x, y + 8f);
+                DrawBoardSummary(calling ?? "회의 광장", screen.x, y + 8f);
                 return;
             }
 
-            float k = MaeulGui.K;
             int minutes = Mathf.Max(1, Mathf.CeilToInt((float)(activeMeeting.EndAt - DateTime.Now).TotalMinutes));
             DrawBoardSummary("팀 회의 · 남은 " + minutes + "분", screen.x, y - 33f * k);
 
@@ -963,9 +1003,35 @@ namespace BatangMaeul.Village
             if (second != null && GUI.Button(new Rect(x0 + w1 + gap, by, w2, bh), second, plain))
             {
                 if (left) { MyMeeting.Rejoin(); Say("회의에 다시 들어가요"); }
-                else { MyMeeting.Leave(activeMeeting); Say("회의에서 나왔어요 · 다시 들어가려면 [다시 참여]"); }
+                else
+                {
+                    MyMeeting.Leave(activeMeeting);
+                    LeaveCall();   // 회의 패널도 띄워 뒀으면 같이 닫음 (안 그러면 계속 "회의 중")
+                    Say("회의에서 나왔어요 · 다시 들어가려면 [다시 참여]");
+                }
                 nextMeetingCheck = 0f;
             }
+        }
+
+        /// <summary>12/15 모닥불 누르기 (마우스를 올리면 "회의실 열기")</summary>
+        bool FireClicked(Rect fireArea)
+        {
+            if (fireArea.Contains(Event.current.mousePosition))
+            {
+                Vector2 size = MaeulGui.Tag.CalcSize(new GUIContent("회의실 열기"));
+                GUI.Label(new Rect(fireArea.center.x - size.x / 2f, fireArea.yMin - size.y - 2f * MaeulGui.K, size.x, size.y), "회의실 열기", MaeulGui.Tag);
+            }
+            return GUI.Button(fireArea, new GUIContent("", "회의실 열기"), GUIStyle.none);
+        }
+
+        /// <summary>12/15 회의 패널(통화)에서 나가기: 윈도우 빌드는 패널을 닫고, 에디터는 시험 표시만 끔</summary>
+        void LeaveCall()
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            StopPanel();
+#else
+            MyMeeting.SetInCall(false);
+#endif
         }
 
         void UpdateDeadlineAlerts()
@@ -1327,12 +1393,55 @@ namespace BatangMaeul.Village
         IEnumerator ShowAndReadMail(Mail mail)
         {
             ITeamLink team = Team;
-            string sender = team.GetMember(mail.FromId)?.Name ?? "팀원";
-            mailReadingText = $"“{mail.Text}” · {sender}";
-            mailReadingUntil = Time.realtimeSinceStartup + 3f;
-            yield return new WaitForSecondsRealtime(3f);
+            ShowMailBubble(mail);
+            // 12/15 글이 길면 더 오래 (3~12초). 말풍선을 누르면 바로 닫힘
+            while (mailReadingText != null && Time.realtimeSinceStartup < mailReadingUntil) yield return null;
             mailReadingText = null;
             if (!mail.IsRead) team.MarkMailRead(mail.Id);
+            rereadIndex = 0;
+        }
+
+        void ShowMailBubble(Mail mail)
+        {
+            string sender = Team.GetMember(mail.FromId)?.Name ?? "팀원";
+            mailReadingText = $"“{mail.Text}” · {sender}";
+            int length = mail.Text != null ? mail.Text.Length : 0;
+            mailReadingUntil = Time.realtimeSinceStartup + Mathf.Clamp(3f + length * 0.08f, 3f, 12f);
+        }
+
+        // 12/15 쪽지 다시 보기: 안 읽은 쪽지가 없을 때 내 집을 누르면 최근 쪽지부터 하나씩 다시 띄움
+        int rereadIndex;
+
+        Mail RereadMail()
+        {
+            List<Mail> read = new List<Mail>();
+            foreach (Mail mail in Team.MyMailbox) if (mail != null && mail.IsRead) read.Add(mail);
+            if (read.Count == 0) return null;
+            read.Sort((a, b) => b.SentAt != a.SentAt ? b.SentAt.CompareTo(a.SentAt) : b.Id.CompareTo(a.Id));
+            Mail pick = read[rereadIndex % read.Count];
+            rereadIndex = (rereadIndex + 1) % read.Count;
+            return pick;
+        }
+
+        /// <summary>읽는 쪽지 말풍선. 게시판·쪽지 창이 열려 있어도 보이게 맨 마지막에 그림 (12/15)</summary>
+        void DrawMailReading(Camera camera)
+        {
+            if (mailReadingText == null || Time.realtimeSinceStartup >= mailReadingUntil) return;
+            if (!houses.TryGetValue(Team.MyId, out House ownHouse)) return;
+            Vector3 flag = camera.WorldToScreenPoint(ownHouse.MailboxClickAnchor);
+            float x = flag.x;
+            float y = Screen.height - flag.y;
+            if (mailReadingStyle == null)
+                mailReadingStyle = new GUIStyle(MaeulGui.Bubble) { wordWrap = true };
+            GUIContent text = new GUIContent(mailReadingText);
+            float maxWidth = Mathf.Min(360f * MaeulGui.K, Screen.width - 16f);
+            if (maxWidth <= 0f) return;
+            float width = Mathf.Min(maxWidth, Mathf.Max(88f, mailReadingStyle.CalcSize(text).x));
+            float height = mailReadingStyle.CalcHeight(text, width);
+            float bubbleX = Mathf.Clamp(x - width / 2f, 8f, Screen.width - width - 8f);
+            Rect bubble = new Rect(bubbleX, Mathf.Max(4f, y - height - 50f), width, height);
+            GUI.Label(bubble, text, mailReadingStyle);
+            if (GUI.Button(bubble, new GUIContent("", "눌러서 닫기"), GUIStyle.none)) mailReadingUntil = 0f;
         }
 
         void DrawOwnMailbox(Camera camera)
@@ -1351,17 +1460,26 @@ namespace BatangMaeul.Village
                     ReadOldestMail(ownHouse);
                 GUI.Label(new Rect(house.center.x - 18f, house.center.y - 8f, 36f, 18f), "읽기", MaeulGui.Tag);
             }
-
-            if (mailReadingText == null || Time.realtimeSinceStartup >= mailReadingUntil) return;
-            if (mailReadingStyle == null)
-                mailReadingStyle = new GUIStyle(MaeulGui.Bubble) { wordWrap = true };
-            GUIContent text = new GUIContent(mailReadingText);
-            float maxWidth = Mathf.Min(360f, Screen.width - 16f);
-            if (maxWidth <= 0f) return;
-            float width = Mathf.Min(maxWidth, Mathf.Max(88f, mailReadingStyle.CalcSize(text).x));
-            float height = mailReadingStyle.CalcHeight(text, width);
-            float bubbleX = Mathf.Clamp(x - width / 2f, 8f, Screen.width - width - 8f);
-            GUI.Label(new Rect(bubbleX, Mathf.Max(4f, y - height - 50f), width, height), text, mailReadingStyle);
+            else if (!ownHouse.Flag.enabled && !mailReadInProgress)
+            {
+                // 12/15 다 읽었으면: 내 집을 누르면 지난 쪽지를 최근 것부터 다시 보기 (마우스를 올리면 안내)
+                Rect house = HouseScreenRect(camera, ownHouse);
+                bool hasRead = false;
+                foreach (Mail mail in Team.MyMailbox) if (mail != null && mail.IsRead) { hasRead = true; break; }
+                if (hasRead)
+                {
+                    if (house.Contains(Event.current.mousePosition))
+                    {
+                        Vector2 size = MaeulGui.Tag.CalcSize(new GUIContent("쪽지 다시 보기"));
+                        GUI.Label(new Rect(house.center.x - size.x / 2f, house.center.y - 8f * MaeulGui.K, size.x, size.y), "쪽지 다시 보기", MaeulGui.Tag);
+                    }
+                    if (GUI.Button(house, new GUIContent("", "쪽지 다시 보기"), GUIStyle.none))
+                    {
+                        Mail again = RereadMail();
+                        if (again != null) ShowMailBubble(again);
+                    }
+                }
+            }
         }
 
         static Rect HouseScreenRect(Camera camera, House house)
@@ -1580,7 +1698,7 @@ namespace BatangMaeul.Village
                 if (mailDraft != null || boardOpen)
                 {
                     // 12/15 게시판·쪽지 창은 화면이 넉넉하면 1.5배·2배로 (MaeulPanel.BeginScaled)
-                    Matrix4x4 old = MaeulPanel.BeginScaled();
+                    Matrix4x4 old = MaeulPanel.BeginScaled(mailDraft != null ? "mail" : "board");   // 12/15 머리 줄을 끌어 옮길 수 있음
                     try
                     {
                         if (mailDraft != null) DrawMailComposer(cam);
@@ -1597,6 +1715,8 @@ namespace BatangMaeul.Village
                     DrawMeetingPlaza(cam);
                 }
             }
+            // 12/15 읽는 쪽지는 게시판·쪽지 창이 열려 있어도 보이게 맨 위에
+            if (!folded) DrawMailReading(cam);
         }
     }
 }

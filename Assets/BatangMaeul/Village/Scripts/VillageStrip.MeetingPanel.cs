@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using BatangMaeul.Shared;
 using UnityEngine;
 
 namespace BatangMaeul.Village
@@ -22,6 +23,7 @@ namespace BatangMaeul.Village
 
         void StopPanel()
         {
+            MyMeeting.SetInCall(false);   // 12/15 패널을 닫으면 원래 상태로 → 마을 모닥불에서 일어나 집으로
             if (panel == null) return;
             try { panel.StandardInput.Close(); } catch (IOException) { }
             panel.Dispose();
@@ -63,6 +65,7 @@ namespace BatangMaeul.Village
                 var r = InitialPanelBounds();
                 panel.StandardInput.WriteLine($"{r.x} {r.y} {r.width} {r.height}");
                 panel.StandardInput.WriteLine(team.Api.MeetingSession);
+                MyMeeting.SetInCall(true);    // 12/15 패널을 띄운 동안 "회의 중" → 모두의 마을 모닥불에 앉음
             }
             catch (Exception) { StopPanel(); if (this) Say("회의 패널을 열 수 없어요. 네트워크 연결과 설치 폴더를 확인하세요."); }
             finally { openingPanel = false; }
