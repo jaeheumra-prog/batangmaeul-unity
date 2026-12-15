@@ -138,7 +138,9 @@ namespace BatangMaeul
             if (page != Page.None && now - lastTouch > autoCloseSeconds) Close();
 
             // 메뉴나 머리 위 질문이 떠 있는 동안 엘프를 세워 둔다 (잡아서 옮기는 중이면 놓을 때까지 기다림)
-            bool want = (page != Page.None || ElfQuestion.ShowingAtElf) && !elf.Dragging;
+            // 12/15 파일을 놓고 "누구한테 보낼까?"를 고르는 동안도 멈춤 (고르거나 취소하면 다시 걸어 다님)
+            bool picking = MaeulLinks.Village != null && MaeulLinks.Village.PickingParcel;
+            bool want = (page != Page.None || ElfQuestion.ShowingAtElf || picking) && !elf.Dragging;
             if (want && !elf.Frozen) elf.Freeze(true);
             else if (!want && elf.Frozen) elf.Freeze(false);
 
@@ -504,9 +506,16 @@ namespace BatangMaeul
                 : "초록(막음)인 것이 앞에 오면 엘프가 창을 내려 줘요. 누르면 막음/안 막음이 바뀌어요.", MaeulGui.Small);
             CollectApps(workMode);
             float rowH = MaeulGui.Button.fixedHeight > 0f ? MaeulGui.Button.fixedHeight + 4f : 30f;
-            int lines = apps.Count + (workMode ? 0 : FocusDefaults.Entries.Length + 2);
+            int lines = apps.Count + (workMode ? 4 : FocusDefaults.Entries.Length + 2);
             float h = Mathf.Min(260f * MaeulGui.K, lines * rowH + 8f);
             scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(Mathf.Max(40f, h)));
+            if (workMode)
+            {
+                // 12/15: 기본 작업 앱 (뺄 수 없음) + 아래에서 고른 앱을 더함
+                GUILayout.Label("기본 작업 앱 · 늘 작업 중으로 봐요 (뺄 수 없음)", MaeulGui.Header);
+                GUILayout.Label(WorkDefaults.LabelLine(), MaeulGui.Small);
+                GUILayout.Label("더할 앱 · 지금 켜져 있는 앱을 누르면 작업 앱이 돼요", MaeulGui.Header);
+            }
             if (!workMode)
             {
                 // 12/13: 기본 목록 (유튜브 탭·게임·런처) — 처음엔 전부 막음. 한 줄 = 실행 파일 여러 개를 같이 켜고 끔
@@ -523,11 +532,7 @@ namespace BatangMaeul
             for (int i = 0; i < apps.Count; i++)
             {
                 string app = apps[i];
-                if (workMode && work != null && work.IsDefaultWorkApp(app))
-                {
-                    GUILayout.Label("기본 작업 앱 · " + app, MaeulGui.Small);
-                    continue;
-                }
+                if (workMode && work != null && work.IsDefaultWorkApp(app)) continue;   // 위 '기본 작업 앱'에 이미 있음
                 bool on = workMode ? MaeulSettings.IsWork(app) : MaeulSettings.IsBlocked(app);
                 string mark = on ? (workMode ? "작업 · " : "막음 · ") : "";
                 if (GUILayout.Button(mark + app, on ? MaeulGui.ButtonOn : MaeulGui.Button))

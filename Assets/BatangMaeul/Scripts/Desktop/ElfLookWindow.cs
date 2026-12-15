@@ -26,6 +26,7 @@ namespace BatangMaeul
         bool open;
         string kind;
         int color;
+        string house;   // 12/15 집 디자인
         VillageArtSet villageArt;
         static Texture2D night;   // 마을 그림이 없을 때 미리보기 바탕
         readonly HashSet<int> taken = new HashSet<int>();
@@ -54,6 +55,7 @@ namespace BatangMaeul
             MemberState me = Team.GetMember(Team.MyId);
             kind = ElfKinds.Of(me);
             color = TeamColors.IndexOf(me);
+            house = HouseKinds.Of(me);
             if (villageArt == null) villageArt = Resources.Load<VillageArtSet>("VillageArtSet");
             open = true;
             DesktopState.AddLog("엘프 꾸미기 창 열기");
@@ -61,9 +63,9 @@ namespace BatangMaeul
 
         void Save()
         {
-            Team.SetMyLook(kind, color);
+            Team.SetMyLook(kind, color, house);
             open = false;
-            DesktopState.AddLog("엘프 꾸미기 저장: " + kind + " · " + TeamColors.Names[color]);
+            DesktopState.AddLog("엘프 꾸미기 저장: " + kind + " · " + TeamColors.Names[color] + " · " + house);
             ElfSpeech.Say("새 옷 어때?", 2.5f);
         }
 
@@ -74,6 +76,13 @@ namespace BatangMaeul
         void OnGUI()
         {
             if (!open || Team == null) return;
+            Matrix4x4 old = MaeulPanel.BeginScaled();   // 12/15 게시판처럼 넉넉한 화면에서는 크게
+            try { DrawWindow(); }
+            finally { MaeulPanel.EndScaled(old); }
+        }
+
+        void DrawWindow()
+        {
             MemberState me = Team.GetMember(Team.MyId);
             if (me == null) { open = false; return; }
             MaeulGui.Ensure();
@@ -84,10 +93,11 @@ namespace BatangMaeul
             foreach (MemberState m in Team.Members) if (!m.IsMe) taken.Add(TeamColors.IndexOf(m));
 
             float height = MaeulPanel.ContentTop + PreviewH + MaeulPanel.Gap + MaeulPanel.SectionH + 2f + CardH + MaeulPanel.Gap +
-                           MaeulPanel.SectionH + 2f + SwatchRowH + 4f + 16f + MaeulPanel.Gap + MaeulPanel.ButtonH + MaeulPanel.BottomPad;
+                           MaeulPanel.SectionH + 2f + SwatchRowH + 4f + 16f + MaeulPanel.Gap +
+                           MaeulPanel.SectionH + 2f + 26f + MaeulPanel.Gap + MaeulPanel.ButtonH + MaeulPanel.BottomPad;
             Rect panel = MaeulPanel.Place(height, Screen.width / 2f, VillageTopGui() - 40f * K);
             bool back, close;
-            MaeulPanel.Frame(panel, "엘프 꾸미기", null, false, out back, out close);
+            MaeulPanel.Frame(panel, "엘프·집 꾸미기", null, false, out back, out close);
             if (close) { open = false; return; }
 
             float x = panel.x + MaeulPanel.Pad * K, w = panel.width - MaeulPanel.Pad * 2f * K;
@@ -138,6 +148,17 @@ namespace BatangMaeul
             GUI.Label(new Rect(x, y, w, 16f * K), TeamColors.Names[color] + " · 집 지붕과 접힌 탭 점도 이 색이 돼요", MaeulPanel.Muted);
             y += (16f + MaeulPanel.Gap) * K;
 
+            // 12/15 집 디자인 4개 (고른 것 = 초록). 미리보기 집이 바로 바뀜
+            y = MaeulPanel.SectionLabel(panel, y, "집");
+            float hw = Mathf.Floor((w - 18f * K) / 4f);
+            for (int i = 0; i < HouseKinds.Ids.Length; i++)
+            {
+                bool on = HouseKinds.Ids[i] == house;
+                Rect r = new Rect(x + i * (hw + 6f * K), y, i == 3 ? w - 3f * (hw + 6f * K) : hw, 26f * K);
+                if (GUI.Button(r, HouseKinds.Names[i], MaeulPanel.NoFixed(on ? MaeulGui.ButtonOn : MaeulGui.Button))) house = HouseKinds.Ids[i];
+            }
+            y += (26f + MaeulPanel.Gap) * K;
+
             int pressed = MaeulPanel.ButtonRow(panel, y, "취소", "저장", true);
             if (pressed == 1) { open = false; return; }
             if (pressed == 2) { Save(); return; }
@@ -179,13 +200,14 @@ namespace BatangMaeul
             if (ground != null) Tile(new Rect(0f, r.height - ground.rect.height * px, r.width, ground.rect.height * px), ground, px);
 
             // 내 집 (자리 번호의 집 + 지붕 색)
-            Sprite house = Variant(villageArt != null ? villageArt.village_houses : null, me.Slot);
-            if (house != null)
+            int design = Mathf.Max(0, HouseKinds.IndexOf(house));
+            Sprite houseArt = Variant(villageArt != null ? villageArt.village_houses : null, design);
+            if (houseArt != null)
             {
-                float hw = house.rect.width * px, hh = house.rect.height * px;
+                float hw = houseArt.rect.width * px, hh = houseArt.rect.height * px;
                 Rect hr = new Rect(Mathf.Round(96f * K - hw / 2f), r.height - hh, hw, hh);
-                MaeulPanel.DrawSprite(hr, house, Color.white);
-                Sprite roof = Variant(villageArt.village_house_roofs, me.Slot);
+                MaeulPanel.DrawSprite(hr, houseArt, Color.white);
+                Sprite roof = Variant(villageArt.village_house_roofs, design);
                 if (roof != null) MaeulPanel.DrawSprite(hr, roof, tint);
             }
 

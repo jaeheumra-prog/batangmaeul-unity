@@ -118,9 +118,30 @@ namespace BatangMaeul
             if (MaeulLinks.ElfHead == (MaeulLinks.GuiAnchor)ElfHeadGui) MaeulLinks.ElfHead = null;
         }
 
+        // 12/15 파일 끌기 알아보기: 우리 창 밖에서 왼쪽 버튼을 누른 채 0.15초 넘게 → 엘프 제자리
+        bool mouseWasDown, pressOnUs;
+        float pressAt, holdUntil;
+
+        /// <summary>12/15: 문도 엘프와 같이 키움 (엘프가 문보다 크면 들어갈 때 어색함)</summary>
+        static float DoorScale { get { return MaeulSpace.ArtScale * ElfController.DesktopBoost; } }
+
+        void UpdateHoldStill()
+        {
+            float now = Time.unscaledTime;
+            bool down = Win32.IsLeftMouseDown();
+            bool ours = Input.GetMouseButton(0) || elf.Dragging;   // 엘프·마을을 누른 건 유니티도 안다
+            if (down && !mouseWasDown) { pressAt = now; pressOnUs = ours; }
+            if (down && ours) pressOnUs = true;
+            if (down && !pressOnUs && now - pressAt > 0.15f) holdUntil = now + 0.5f;   // 놓은 뒤 0.5초까지 기다림
+            elf.HoldStill = now < holdUntil;
+            mouseWasDown = down;
+        }
+
         void Update()
         {
             if (elf == null) return;
+            elf.UseDesktopBoost = true;
+            UpdateHoldStill();
             elf.WarningActive = guard != null && guard.SecondsLeft >= 0f;   // 과제 모드로 창을 미는 중 → Push 동작
             FollowFloor();
             PlaceTabObstacle();
@@ -274,7 +295,7 @@ namespace BatangMaeul
         void ComeOut(string line)
         {
             elf.SetCarry(null);
-            float x = Folded ? DoorX + 0.5f * MaeulSpace.ArtScale : DoorX;
+            float x = Folded ? DoorX + 0.5f * DoorScale : DoorX;
             elf.ComeOutAt(x);
             if (!string.IsNullOrEmpty(line)) ElfSpeech.Say(line, 2f);
         }
@@ -322,7 +343,7 @@ namespace BatangMaeul
             tip = Vector2.zero;
             if (door == null || !door.enabled) return false;
             Vector2 top;
-            if (!MaeulPointer.ToGui(new Vector3(DoorX, FloorY + 0.58f * MaeulSpace.ArtScale, 0f), out top)) return false;
+            if (!MaeulPointer.ToGui(new Vector3(DoorX, FloorY + 0.58f * DoorScale, 0f), out top)) return false;
             tip = new Vector2(top.x, top.y - 4f * MaeulGui.K);
             return true;
         }
@@ -353,7 +374,7 @@ namespace BatangMaeul
 
         Rect DoorWorldRect()
         {
-            float s = MaeulSpace.ArtScale;
+            float s = DoorScale;
             float w = 0.40f * s, h = 0.56f * s;
             return new Rect(DoorX - w / 2f, FloorY, w, h);
         }
@@ -362,7 +383,7 @@ namespace BatangMaeul
         {
             if (door == null) return;
             door.transform.position = new Vector3(DoorX, FloorY, 0f);
-            door.transform.localScale = new Vector3(MaeulSpace.ArtScale, MaeulSpace.ArtScale, 1f);
+            door.transform.localScale = new Vector3(DoorScale, DoorScale, 1f);
             door.enabled = !Folded && !fullscreen;
             if (doorOpen != null) door.sprite = elf != null && elf.PassingDoor ? doorOpen : doorShut;
         }
@@ -380,7 +401,7 @@ namespace BatangMaeul
         void PlaceTabObstacle()
         {
             if (platforms == null) return;
-            float doorHalf = 0.40f * MaeulSpace.ArtScale / 2f;
+            float doorHalf = 0.40f * DoorScale / 2f;
             FoldTab.KeepOut(DoorX - doorHalf, DoorX + doorHalf);   // 탭을 옮겨도 문과 겹치지 않게
             IVillageStrip v = MaeulLinks.Village;
             if (v == null || fullscreen) { platforms.SetObstacle(new Rect()); return; }

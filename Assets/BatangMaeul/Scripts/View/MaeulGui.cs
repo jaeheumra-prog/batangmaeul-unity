@@ -532,11 +532,10 @@ namespace BatangMaeul
             return r;
         }
 
-        /// <summary>상태 점 색: 불이 켜진 상태는 집 불빛 색, 자리 비움(꺼짐)은 회색</summary>
+        /// <summary>상태 점 색 = 집 창문 색 (12/15: 작업 노랑·독서 주황·오프라인 초록·회의 보라·쉬는 중 파랑·자리 비움 회색)</summary>
         public static Color StatusColor(string statusCode)
         {
-            StatusStyle s = StatusStyle.Get(statusCode);
-            return s.HasLight ? s.Light : new Color(0.62f, 0.64f, 0.70f, 1f);
+            return StatusStyle.Get(statusCode).Window;
         }
 
         // ───────────── 메뉴 조각 ─────────────

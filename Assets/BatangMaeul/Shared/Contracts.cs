@@ -47,8 +47,9 @@ namespace BatangMaeul.Shared
         // ── 바탕화면 쪽(윤호)이 주로 부르는 것 ──
         void SetMyStatus(string status, DateTime? until);
         void SetMyFocusMode(bool on);
-        /// <summary>12/13 엘프 꾸미기 [저장]: 내 엘프 종류(santa/stripe/hood)와 색 번호(0~7). 팀원 화면에도 바뀐다 → MemberChanged</summary>
-        void SetMyLook(string elfKind, int colorIndex);
+        /// <summary>12/13 엘프 꾸미기 [저장]: 내 엘프 종류(santa/stripe/hood), 색 번호(0~7), 12/15 집(red/log/mushroom/timber).
+        /// 팀원 화면에도 바뀐다 → MemberChanged</summary>
+        void SetMyLook(string elfKind, int colorIndex, string houseKind);
 
         // ── 마을 쪽(파트너)이 주로 부르는 것 ──
         bool SendMail(int toId, string kind, string text);             // kind는 "note"(쪽지)만. 글자 수 넘으면 false
@@ -56,6 +57,14 @@ namespace BatangMaeul.Shared
         void PostNotice(string text);
         void CheckNotice(int noticeId);
         void AddSchedule(string kind, string title, DateTime startAt, int durationMin);
+        /// <summary>12/15 내가 올린 공지 고치기·지우기 (올린 사람만. 다른 사람 것이면 아무 일도 안 함)</summary>
+        void EditNotice(int noticeId, string text);
+        void DeleteNotice(int noticeId);
+        /// <summary>12/15 내가 잡은 마감·회의 고치기·지우기 (잡은 사람만). 진행 중인 회의를 지우면 회의가 바로 끝난다</summary>
+        void EditSchedule(int scheduleId, string title, DateTime startAt, int durationMin);
+        void DeleteSchedule(int scheduleId);
+        /// <summary>12/15 팀 회의방 링크(디스코드·줌 등) 정하기 → 광장의 [회의방 열기]가 켜진다</summary>
+        void SetMeetingUrl(string url);
         /// <summary>보내기 전에 검사. 문제가 없으면 null, 있으면 이유 문장 (예: 50MB 초과)</summary>
         string TrySendParcel(int toId, string filePath);
         /// <summary>상자를 열어 saveFolder에 저장. 끝나면 저장된 경로(실패 시 null)를 돌려준다</summary>
@@ -92,6 +101,8 @@ namespace BatangMaeul.Shared
         void ShowCountdown(int memberId, DateTime? until);
         /// <summary>바탕화면 엘프에게 파일을 끌어다 놓았을 때. 받는 사람을 묻고 택배로 보낸다</summary>
         void OnFileDropped(string path);
+        /// <summary>12/15 "누구한테 보낼까?"를 고르는 중이면 true → 그동안 바탕화면 엘프는 제자리에 멈춘다</summary>
+        bool PickingParcel { get; }
         /// <summary>전체 화면 앱(슬라이드쇼 등)이 앞에 있을 때 false로 숨긴다</summary>
         void SetVisible(bool visible);
     }

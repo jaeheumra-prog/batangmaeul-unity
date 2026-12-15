@@ -116,11 +116,12 @@ namespace BatangMaeul.Shared
             Raise(me);
         }
 
-        public void SetMyLook(string elfKind, int colorIndex)
+        public void SetMyLook(string elfKind, int colorIndex, string houseKind)
         {
             MemberState me = GetMember(myId);
             if (me == null) return;
             if (ElfKinds.IndexOf(elfKind) >= 0) me.ElfKind = elfKind;
+            if (HouseKinds.IndexOf(houseKind) >= 0) me.HouseKind = houseKind;
             if (colorIndex >= 0 && colorIndex < TeamColors.Count) me.ColorIndex = colorIndex;
             me.HatColor = TeamColors.Get(TeamColors.IndexOf(me));
             Note("내 엘프: " + elfKind + " · " + TeamColors.Names[TeamColors.IndexOf(me)]);
@@ -155,6 +156,47 @@ namespace BatangMaeul.Shared
             s.DurationMin = kind == "meeting" ? Math.Max(1, durationMin) : 0;
             schedules.Add(s);
             if (ScheduleChanged != null) ScheduleChanged(s);
+        }
+
+        // ── 12/15 공지·일정 고치기/지우기, 회의방 링크 ──
+        public void EditNotice(int noticeId, string text)
+        {
+            Notice n = notices.Find(x => x.Id == noticeId);
+            if (n == null || n.AuthorId != myId || string.IsNullOrWhiteSpace(text) || text.Length > TeamLimits.MaxTextLength) return;
+            n.Text = text;
+            if (NoticeChanged != null) NoticeChanged(n);
+        }
+
+        public void DeleteNotice(int noticeId)
+        {
+            Notice n = notices.Find(x => x.Id == noticeId);
+            if (n == null || n.AuthorId != myId) return;
+            notices.Remove(n);
+            Note("공지 지움: " + n.Text);
+        }
+
+        public void EditSchedule(int scheduleId, string title, DateTime startAt, int durationMin)
+        {
+            Schedule s = schedules.Find(x => x.Id == scheduleId);
+            if (s == null || s.AuthorId != myId || string.IsNullOrWhiteSpace(title)) return;
+            s.Title = title; s.StartAt = startAt;
+            s.DurationMin = s.IsMeeting ? Math.Max(1, durationMin) : 0;
+            if (ScheduleChanged != null) ScheduleChanged(s);
+        }
+
+        public void DeleteSchedule(int scheduleId)
+        {
+            Schedule s = schedules.Find(x => x.Id == scheduleId);
+            if (s == null || s.AuthorId != myId) return;
+            schedules.Remove(s);
+            Note("일정 지움: " + s.Title);
+        }
+
+        public void SetMeetingUrl(string url)
+        {
+            meetingUrl = url ?? "";
+            Note("회의방 링크: " + meetingUrl);
+            if (TeamChanged != null) TeamChanged();
         }
 
         public string TrySendParcel(int toId, string filePath) { return SendParcelAs(myId, toId, filePath); }
