@@ -12,7 +12,7 @@ namespace BatangMaeul.EditorTools
             try
             {
                 var api = new VillageApi("http://127.0.0.1:18091");
-                var user = new { username = "session" + Guid.NewGuid().ToString("N"), password = Guid.NewGuid().ToString("N") };
+                var user = new { username = Guid.NewGuid().ToString("N").Substring(0, 8), password = Guid.NewGuid().ToString("N") };
                 await api.Json("POST", "/auth/register", user);
                 var auth = await api.Json("POST", "/auth/login", new { user.username, user.password, renewable = true });
                 if (string.IsNullOrEmpty((string)auth["refresh_token"])) throw new Exception("No renewal token");

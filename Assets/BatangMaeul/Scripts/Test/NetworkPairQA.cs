@@ -31,7 +31,7 @@ namespace BatangMaeul
                 shared = Environment.GetEnvironmentVariable("ELF_QA_DIR");
                 var url = new Uri("http://127.0.0.1:8010");
                 var api = new VillageApi(url.ToString());
-                var user = new { username = role + Guid.NewGuid().ToString("N"), password = Guid.NewGuid().ToString("N") };
+                var user = new { username = Guid.NewGuid().ToString("N").Substring(0, 8), password = Guid.NewGuid().ToString("N") };
                 await api.Json("POST", "/auth/register", user);
                 var auth = await api.Json("POST", "/auth/login", user);
                 api.Token = (string)auth["access_token"];

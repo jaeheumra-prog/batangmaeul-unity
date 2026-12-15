@@ -31,9 +31,10 @@ namespace BatangMaeul
         public string TeamCode { get; private set; }
         public int TeamSize { get; private set; }
         string serverMeetingUrl;
+        bool supportsMeetingUrlUpdate;
         /// <summary>팀 회의방 링크. 서버 값이 없으면 이 컴퓨터에 저장해 둔 링크 (12/15)</summary>
-        public string MeetingUrl { get { return !string.IsNullOrWhiteSpace(serverMeetingUrl) ? serverMeetingUrl : PlayerPrefs.GetString(MeetingUrlKey, ""); } }
-        const string MeetingUrlKey = "maeul.meeting.url";
+        public string MeetingUrl { get { return supportsMeetingUrlUpdate || !string.IsNullOrWhiteSpace(serverMeetingUrl) ? serverMeetingUrl : PlayerPrefs.GetString(MeetingUrlKey, ""); } }
+        string MeetingUrlKey => "maeul.meeting.url" + path;
         public IReadOnlyList<MemberState> Members { get; private set; } = Array.Empty<MemberState>();
         public IReadOnlyList<Mail> MyMailbox { get; private set; } = Array.Empty<Mail>();
         public IReadOnlyList<Notice> Notices { get; private set; } = Array.Empty<Notice>();
@@ -106,7 +107,8 @@ namespace BatangMaeul
             MyId = (int)state["my_id"];
             TeamName = (string)state["team"]["name"];
             TeamSize = (int)state["team"]["size"];
-            serverMeetingUrl = (string)state["team"]["meeting_url"];
+            serverMeetingUrl = (string)state["team"]["meeting_url"] ?? "";
+            supportsMeetingUrlUpdate = (bool?)state["team"]["supports_meeting_url_update"] == true;
             DateTime now = state["server_time"].Value<DateTime>().ToUniversalTime();
             if (previous == null)
             {
@@ -281,15 +283,16 @@ namespace BatangMaeul
         }
         public async void SetMeetingUrl(string url)
         {
-            PlayerPrefs.SetString(MeetingUrlKey, url ?? "");
-            PlayerPrefs.Save();
             await requests.WaitAsync();
             try { await Api.Json("PUT", path + "/meeting_url", new { meeting_url = url ?? "" }); await Refresh(); }
-            catch (Exception ex)
+            catch (IOException ex) when (!supportsMeetingUrlUpdate && (ex.Message.Contains("(404)") || ex.Message.Contains("(405)")))
             {
+                PlayerPrefs.SetString(MeetingUrlKey, url ?? "");
+                PlayerPrefs.Save();
                 Debug.LogWarning("[마을] 회의방 링크를 서버에 저장하지 못했어요 (내 컴퓨터에만 저장): " + ex.Message);
                 ElfSpeech.Say("링크는 내 컴퓨터에만 저장했어요. 팀원에게는 서버가 준비되면 보여요", 5f);
             }
+            catch (Exception ex) { Error = ex.Message; ElfSpeech.Say("회의방 링크를 저장하지 못했어요.", 5f); }
             finally { requests.Release(); }
         }
 
@@ -309,7 +312,7 @@ namespace BatangMaeul
             {
                 Debug.LogWarning("[마을] " + failed + ": " + verb + " " + path + endpoint + " → " + ex.Message);
                 bool missing = ex.Message.Contains("(404)") || ex.Message.Contains("(405)");
-                if (fallback != null) fallback();
+                if (missing && fallback != null) fallback();
                 else ElfSpeech.Say(failed + (missing ? " · 서버에 아직 이 기능이 없어요" : " (서버 확인 필요)"), 5f);
             }
             finally { requests.Release(); }
