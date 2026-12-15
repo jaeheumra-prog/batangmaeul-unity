@@ -93,6 +93,12 @@ namespace BatangMaeul
                     : "비밀번호를 입력해 주세요.";
                 return;
             }
+            // 12/15 아이디 = 마을 이름표에 뜨는 이름 → 가입할 때 8글자까지 (쪽지·택배 이름 칸을 넘지 않게)
+            if (signup && credentials.username.Length > BatangMaeul.Shared.TeamText.MaxNameLength)
+            {
+                message = "아이디는 " + BatangMaeul.Shared.TeamText.MaxNameLength + "글자까지 쓸 수 있어요. (마을 이름표에 그대로 떠요)";
+                return;
+            }
             if (signup) await api.Json("POST", "/auth/register", credentials);
             var auth = await api.Json("POST", "/auth/login", new { credentials.username, credentials.password, renewable = true });
             api.SetSession(auth);
@@ -198,7 +204,7 @@ namespace BatangMaeul
             if (releasePanel) DrawReleasePanel();
             else if (teams == null || expired)
             {
-                GUILayout.Label("아이디");
+                GUILayout.Label("아이디 (새로 가입할 때는 8글자까지)");
                 GUI.enabled = !busy && !expired;
                 username = GUILayout.TextField(username, 50);
                 GUI.enabled = !busy;

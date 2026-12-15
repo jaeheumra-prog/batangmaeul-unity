@@ -66,11 +66,10 @@ namespace BatangMaeul.Village
         {
             public Transform Walker, LeftShoe, RightShoe;
             public IDesktopElf DesktopElf;
-            public int Seat;
             public bool Moving;
         }
 
-        enum BoardForm { None, Notice, Deadline, Meeting }
+        enum BoardForm { None, Notice, Deadline, Meeting, NoticeList, MeetingLink }
 
         readonly Dictionary<int, House> houses = new Dictionary<int, House>();
         readonly Dictionary<int, DateTime?> countdowns = new Dictionary<int, DateTime?>();
@@ -109,7 +108,8 @@ namespace BatangMaeul.Village
         readonly HashSet<int> announcedMeetings = new HashSet<int>();
         readonly Dictionary<int, MeetingGuest> meetingGuests = new Dictionary<int, MeetingGuest>();
         readonly List<int> departingGuests = new List<int>();
-        static readonly float[] seatOffsets = { -1.20f, -0.60f, 0f, 0.60f, 1.20f };
+        // 12/15 모여앉기 (지연 에셋 ElfHuddle): 모닥불 뒤 반원. 왼쪽부터 앉은 순서 = 팀원 id
+        readonly List<int> huddle = new List<int>();
         Transform plaza, flame, flameCore, meetingActors;
         SpriteRenderer campfireArtwork;
         Schedule activeMeeting;
@@ -185,7 +185,7 @@ namespace BatangMaeul.Village
             Refresh(house);
         }
 
-        static string LookSig(MemberState m) { return ElfKinds.Of(m) + "/" + TeamColors.IndexOf(m); }
+        static string LookSig(MemberState m) { return ElfKinds.Of(m) + "/" + TeamColors.IndexOf(m) + "/" + HouseKinds.IndexFor(m); }
         void OnMailboxChanged(int memberId) { House h; if (houses.TryGetValue(memberId, out h)) Refresh(h); }
         void OnParcelChanged(Parcel p) { HandleParcelChange(p); }
 
@@ -208,9 +208,13 @@ namespace BatangMaeul.Village
         }
 
         readonly HashSet<int> announcedNotices = new HashSet<int>();
+        readonly Dictionary<int, string> noticeTexts = new Dictionary<int, string>();   // 12/15 고친 공지 알아보기
 
         void OnNoticeChanged(Notice n)
         {
+            string oldText;
+            bool edited = noticeTexts.TryGetValue(n.Id, out oldText) && oldText != n.Text;
+            noticeTexts[n.Id] = n.Text;
             if (announcedNotices.Add(n.Id))
             {
                 // 12/13: 새 공지 → 게시판 옆 엘프가 확성기로 알림 (공지 올리기 창 안내 문구와 같게)
@@ -220,6 +224,7 @@ namespace BatangMaeul.Village
                 AutoUnfold();
                 return;
             }
+            if (edited) { Say("공지를 고쳤어요: " + (n.Text.Length > 24 ? n.Text.Substring(0, 24) + "…" : n.Text)); return; }
             Say("공지 확인 " + n.CheckedBy.Count + "/" + Team.Members.Count + ": " + n.Text);
         }
 
@@ -257,6 +262,7 @@ namespace BatangMaeul.Village
 
         float pendingDropSince;
         bool pendingDropFocused;
+        public bool PickingParcel { get { return pendingDrop != null; } }
         readonly List<int> pickIds = new List<int>(4);
         readonly List<string> pickNames = new List<string>(4);
 
@@ -287,7 +293,7 @@ namespace BatangMaeul.Village
             {
                 if (m.IsMe) continue;
                 pickIds.Add(m.Id);
-                pickNames.Add(m.Name);
+                pickNames.Add(MaeulPanel.Fit(m.Name, MaeulGui.BubbleText, 96f * MaeulGui.K));   // 12/15 긴 이름은 줄임표
             }
             if (pickIds.Count == 0) { pendingDrop = null; Say("보낼 팀원이 없어요"); return; }
 
@@ -604,8 +610,7 @@ namespace BatangMaeul.Village
             }
             visualRoot.gameObject.SetActive(visible && !folded);
             meetingActors.gameObject.SetActive(visible && !folded);
-            foreach (MeetingGuest guest in meetingGuests.Values)
-                guest.Walker.position = MeetingSeat(guest.Seat);
+            RelayoutHuddle();
         }
 
         void BuildSnow(float left, float width, float ground, float height, float scale)
@@ -678,13 +683,14 @@ namespace BatangMaeul.Village
                 Quad("Crossed Log", x, ground + 0.20f * scale, 0.34f * scale, 0.11f * scale,
                     new Color(0.55f, 0.35f, 0.24f), 4, plaza).transform.rotation = Quaternion.Euler(0f, 0f, 12f);
             }
-            else NativeSprite("Firewood Art", logs, new Vector3(x, ground, 0f), scale, 4, plaza);
-            campfireArtwork = NativeSprite("Campfire Art", null, new Vector3(x, ground, 0f), scale, 6, plaza);
+            else NativeSprite("Firewood Art", logs, new Vector3(x, ground, 0f), scale, FireOrder, plaza);
+            // 12/15 모닥불은 늘 맨 앞 (엘프들이 그 뒤에 모여 앉음)
+            campfireArtwork = NativeSprite("Campfire Art", null, new Vector3(x, ground, 0f), scale, FireOrder + 1, plaza);
             campfireArtwork.enabled = false;
             flame = Quad("Flame", x, ground + 0.39f * scale, 0.26f * scale, 0.38f * scale,
-                new Color(0.93f, 0.38f, 0.18f), 5, plaza).transform;
+                new Color(0.93f, 0.38f, 0.18f), FireOrder + 1, plaza).transform;
             flameCore = Quad("Flame Core", x, ground + 0.29f * scale, 0.14f * scale, 0.22f * scale,
-                new Color(1f, 0.78f, 0.35f), 6, plaza).transform;
+                new Color(1f, 0.78f, 0.35f), FireOrder + 2, plaza).transform;
             flame.gameObject.SetActive(activeMeeting != null);
             flameCore.gameObject.SetActive(activeMeeting != null);
         }
@@ -776,51 +782,117 @@ namespace BatangMaeul.Village
         {
             float scale = MaeulSpace.ArtScale;
             Vector3 start = home.Root.position + Vector3.up * (0.08f * scale);
-            MeetingGuest guest = new MeetingGuest
-            {
-                DesktopElf = desktopElf,
-                Seat = Mathf.Clamp(home.Member.Slot, 0, seatOffsets.Length - 1)
-            };
+            MeetingGuest guest = new MeetingGuest { DesktopElf = desktopElf };
             guest.Walker = CreateWalkingElf("Meeting Elf " + home.Member.Name, home.Member, start, scale,
                 meetingActors, out guest.LeftShoe, out guest.RightShoe);
             meetingGuests.Add(home.Member.Id, guest);
-            StartCoroutine(WalkMeetingGuestToSeat(guest, start, scale));
+            // 12/15 새로 온 사람만 아무 자리에나 끼어든다 (앉아 있던 사람 순서는 그대로)
+            huddle.Remove(home.Member.Id);
+            huddle.Insert(UnityEngine.Random.Range(0, huddle.Count + 1), home.Member.Id);
+            RelayoutHuddle();
+            StartCoroutine(WalkMeetingGuestToSeat(home.Member.Id, guest, start, scale));
         }
 
-        Vector3 MeetingSeat(int seat)
+        // ───────────── 12/15 모여앉기 자리 공식 (지연 ElfHuddle.cs와 같은 값, 단위 = 2배 그림 px) ─────────────
+        //  · 가운데 기준 좌우 대칭, 옆 사람 간격 48 (9명부터 1명당 2씩 좁힘, 최소 36)
+        //  · 모두 30 올려서 불 뒤로 + 가운데로 갈수록 한 칸에 8씩 더 (최대 24) → 반원
+        //  · 왼쪽 자리만 좌우 뒤집기 (모자 방울이 바깥을 향함). 뒤에 앉은 사람부터 그림, 모닥불은 맨 앞
+        const int FireOrder = 80;           // 모닥불·장작 (엘프보다 앞)
+        const int HuddleBaseOrder = 20;     // 앉은 엘프 몸 = 20 + 순위 × 3 (옷 +1, 모자 +2)
+
+        struct HuddleSlot { public int X, Y, Rank; public bool FlipX; }
+
+        static int FloorDiv(int a, int b) { return (a - ((a % b) + b) % b) / b; }
+
+        static HuddleSlot[] HuddleSlots(int n)
+        {
+            int space = n <= 8 ? 48 : Math.Max(36, 48 - 2 * (n - 8));
+            HuddleSlot[] slots = new HuddleSlot[n];
+            for (int i = 0; i < n; i++)
+            {
+                int c2 = 2 * i - (n - 1);                    // 가운데로부터 반 칸 단위 거리
+                int x = FloorDiv(c2 * space, 2);
+                x -= ((x % 2) + 2) % 2;
+                int depth2 = (n - 1) - Math.Abs(c2);         // 가운데일수록 큼
+                int y = 30 + Math.Min(24, depth2 * 8 / 2 / 2 * 2);
+                slots[i] = new HuddleSlot { X = x, Y = y, FlipX = x < 0 };
+            }
+            List<int> order = new List<int>(n);
+            for (int i = 0; i < n; i++) order.Add(i);
+            order.Sort((a, b) => slots[a].Y != slots[b].Y ? slots[b].Y.CompareTo(slots[a].Y)
+                                                          : Math.Abs(slots[b].X).CompareTo(Math.Abs(slots[a].X)));
+            for (int r = 0; r < n; r++) slots[order[r]].Rank = r;
+            return slots;
+        }
+
+        /// <summary>자리 → 월드 위치 (기준점 = 모닥불 아래 가운데)</summary>
+        Vector3 HuddlePosition(HuddleSlot slot)
         {
             float scale = MaeulSpace.ArtScale;
-            return plaza.position + new Vector3(seatOffsets[seat] * scale, (seat == 2 ? 0.48f : 0.10f) * scale, 0f);
+            float ground = plaza.position.y - 0.10f * scale;
+            return new Vector3(plaza.position.x + slot.X / 200f * scale, ground + slot.Y / 200f * scale, 0f);
         }
 
-        IEnumerator WalkMeetingGuestToSeat(MeetingGuest guest, Vector3 start, float scale)
+        bool TryHuddleSlot(int id, out HuddleSlot slot)
+        {
+            int index = huddle.IndexOf(id);
+            slot = default(HuddleSlot);
+            if (index < 0) return false;
+            slot = HuddleSlots(huddle.Count)[index];
+            return true;
+        }
+
+        void SeatGuest(MeetingGuest guest, HuddleSlot slot)
+        {
+            guest.Walker.position = HuddlePosition(slot);
+            ElfArtPlayer art = guest.Walker.GetComponentInChildren<ElfArtPlayer>(true);
+            if (art != null)
+            {
+                if (!string.Equals(art.ClipName, "Sit", StringComparison.OrdinalIgnoreCase)) art.Play("Sit");
+                art.SetLook(true, slot.FlipX, 1f);
+                art.SetSortingOrder(HuddleBaseOrder + slot.Rank * 3);
+            }
+            else guest.Walker.localScale = new Vector3(slot.FlipX ? -1f : 1f, 0.7f, 1f);
+        }
+
+        /// <summary>앉아 있는 사람들을 지금 인원에 맞는 자리로 (걷는 중인 사람은 도착하면 앉음)</summary>
+        void RelayoutHuddle()
+        {
+            if (plaza == null) return;
+            HuddleSlot[] slots = HuddleSlots(huddle.Count);
+            for (int i = 0; i < huddle.Count; i++)
+                if (meetingGuests.TryGetValue(huddle[i], out MeetingGuest guest) && !guest.Moving && guest.Walker != null)
+                    SeatGuest(guest, slots[i]);
+        }
+
+        IEnumerator WalkMeetingGuestToSeat(int id, MeetingGuest guest, Vector3 start, float scale)
         {
             guest.Moving = true;
             plazaWalks++;
             try
             {
-                Vector3 seat = MeetingSeat(guest.Seat);
+                HuddleSlot slot;
+                Vector3 seat = TryHuddleSlot(id, out slot) ? HuddlePosition(slot) : plaza.position;
                 yield return WalkBetween(guest.Walker, guest.LeftShoe, guest.RightShoe, start, seat, scale);
-                bool facesLeft = seat.x >= plaza.position.x;
-                ElfArtPlayer art = guest.Walker.GetComponentInChildren<ElfArtPlayer>(true);
-                if (art != null)
-                {
-                    art.Play("Sit");
-                    art.SetLook(true, facesLeft, 1f);
-                }
-                else guest.Walker.localScale = new Vector3(facesLeft ? -1f : 1f, 0.7f, 1f);
             }
             finally
             {
                 guest.Moving = false;
                 plazaWalks--;
             }
+            HuddleSlot now;
+            if (guest.Walker != null && TryHuddleSlot(id, out now)) SeatGuest(guest, now);
         }
 
         IEnumerator WalkMeetingGuestHome(int id, MeetingGuest guest)
         {
             guest.Moving = true;
             plazaWalks++;
+            // 12/15 자리에서 빠지고 남은 사람은 자리를 다시 맞춤. 걸어갈 때는 다시 보통 순서로
+            huddle.Remove(id);
+            RelayoutHuddle();
+            ElfArtPlayer walkingArt = guest.Walker != null ? guest.Walker.GetComponentInChildren<ElfArtPlayer>(true) : null;
+            if (walkingArt != null) walkingArt.SetSortingOrder(6);
             try
             {
                 if (houses.TryGetValue(id, out House home))
@@ -863,14 +935,36 @@ namespace BatangMaeul.Village
                 return;
             }
 
+            float k = MaeulGui.K;
             int minutes = Mathf.Max(1, Mathf.CeilToInt((float)(activeMeeting.EndAt - DateTime.Now).TotalMinutes));
-            DrawBoardSummary("팀 회의 · 남은 " + minutes + "분", screen.x, y - 33f);
-            bool wasEnabled = GUI.enabled;
+            DrawBoardSummary("팀 회의 · 남은 " + minutes + "분", screen.x, y - 33f * k);
+
+            // 12/15 [회의방 열기] (링크가 없으면 [회의방 링크 넣기] → 링크 창) + 나 혼자 [회의 나가기] / [다시 참여]
             string url = Team.MeetingUrl;
-            GUI.enabled = wasEnabled && !string.IsNullOrWhiteSpace(url);
-            bool open = GUI.Button(new Rect(screen.x - 57f, y - 10f, 114f, 28f), "회의방 열기", MaeulGui.Button);
-            GUI.enabled = wasEnabled;
-            if (open) Application.OpenURL(url);
+            bool hasUrl = !string.IsNullOrWhiteSpace(url);
+            MemberState me = Team.GetMember(Team.MyId);
+            bool left = MyMeeting.HasLeft(activeMeeting);
+            bool attending = me != null && me.Status == StatusCode.Meet && !left;
+            string first = hasUrl ? "회의방 열기" : "회의방 링크 넣기";
+            string second = left ? "다시 참여" : attending ? "회의 나가기" : null;
+            GUIStyle plain = MaeulPanel.NoFixed(MaeulGui.Button), green = MaeulPanel.NoFixed(MaeulGui.ButtonOn);
+            float bh = 28f * k, gap = 6f * k;
+            float w1 = Mathf.Max(96f * k, plain.CalcSize(new GUIContent(first)).x + 16f * k);
+            float w2 = second == null ? 0f : Mathf.Max(84f * k, plain.CalcSize(new GUIContent(second)).x + 16f * k);
+            float total = w1 + (second == null ? 0f : gap + w2);
+            float x0 = Mathf.Round(Mathf.Clamp(screen.x - total / 2f, 6f * k, Mathf.Max(6f * k, Screen.width - total - 6f * k)));
+            float by = Mathf.Round(y - 10f * k);
+            if (GUI.Button(new Rect(x0, by, w1, bh), first, hasUrl ? green : plain))
+            {
+                if (hasUrl) Application.OpenURL(url);
+                else OpenMeetingLink(BoardForm.None);
+            }
+            if (second != null && GUI.Button(new Rect(x0 + w1 + gap, by, w2, bh), second, plain))
+            {
+                if (left) { MyMeeting.Rejoin(); Say("회의에 다시 들어가요"); }
+                else { MyMeeting.Leave(activeMeeting); Say("회의에서 나왔어요 · 다시 들어가려면 [다시 참여]"); }
+                nextMeetingCheck = 0f;
+            }
         }
 
         void UpdateDeadlineAlerts()
@@ -1010,9 +1104,10 @@ namespace BatangMaeul.Village
 
         void Refresh(House h)
         {
+            // 12/15 창문 색: 상태마다 다른 색, 앱이 꺼진 사람은 검정
             StatusStyle st = StatusStyle.Get(h.Member.Status);
-            h.Light.color = st.HasLight ? st.Light : new Color(0.17f, 0.21f, 0.34f, 1f);
-            h.Light.enabled = !h.UsesWindowOverlay || (st.HasLight && h.Member.Online);
+            h.Light.color = h.Member.Online ? st.Window : StatusStyle.OffWindow;
+            h.Light.enabled = true;
             h.Flag.enabled = Team.UnreadCount(h.Member.Id) > 0;
             if (h.FlagDown != null) h.FlagDown.enabled = !h.Flag.enabled;
             h.Box.enabled = CountWaitingParcels(h.Member.Id) > 0;
@@ -1326,7 +1421,8 @@ namespace BatangMaeul.Village
                 float centerX = roof.x - leftEdge;
                 float bottom = Screen.height - roof.y;
                 string status = house.Member.Status;
-                string statusText = StatusStyle.Get(status).Label + (house.Member.Online ? "" : " (꺼짐)");
+                // 12/15 앱이 꺼진 사람은 상태 대신 "꺼짐"만 (아이콘 없이)
+                string statusText = house.Member.Online ? StatusStyle.Get(status).Label : StatusStyle.OffLabel;
                 string name = house.Member.Name + (house.Member.IsMe ? "(나)" : "");
                 Vector2 nameSize = MaeulGui.Tag.CalcSize(new GUIContent(name));
                 Vector2 statusSize = MaeulGui.Tag.CalcSize(new GUIContent(statusText));
@@ -1351,8 +1447,8 @@ namespace BatangMaeul.Village
                     if (showMeetingLetter)
                         GUI.DrawTexture(new Rect(letterX, bottom + 5f, 12f, 10f), meetingLetterIcon);
 
-                    Texture2D icon = villageArt == null ? null : villageArt.StatusIcon(status);
-                    if (icon != null || statusIcons.TryGetValue(status ?? string.Empty, out icon))
+                    Texture2D icon = villageArt == null || !house.Member.Online ? null : villageArt.StatusIcon(status);
+                    if (house.Member.Online && (icon != null || statusIcons.TryGetValue(status ?? string.Empty, out icon)))
                     {
                         const float iconGap = 4f;
                         float iconSize = Mathf.Min(width, Mathf.Max(14f, statusSize.y - 3f));
@@ -1480,8 +1576,17 @@ namespace BatangMaeul.Village
 
             if (!folded && pendingDrop == null)
             {
-                if (mailDraft != null) DrawMailComposer(cam);
-                else if (boardOpen) DrawBoardWindow(cam);
+                if (mailDraft != null || boardOpen)
+                {
+                    // 12/15 게시판·쪽지 창은 화면이 넉넉하면 1.5배·2배로 (MaeulPanel.BeginScaled)
+                    Matrix4x4 old = MaeulPanel.BeginScaled();
+                    try
+                    {
+                        if (mailDraft != null) DrawMailComposer(cam);
+                        else DrawBoardWindow(cam);
+                    }
+                    finally { MaeulPanel.EndScaled(old); }
+                }
                 else
                 {
                     DrawHouseClicks(cam);

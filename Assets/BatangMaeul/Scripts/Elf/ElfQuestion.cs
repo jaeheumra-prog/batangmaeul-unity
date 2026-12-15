@@ -9,7 +9,8 @@
 //   · 한 번에 하나만 보인다. 나중에 온 질문은 줄 서서 기다린다.
 //   · 하겠다는 답([응] [다시 내려 줘] [회의방 열기])은 초록, 거절·미루는 답은 기본 버튼 → positive 배열
 //   · 답하거나 바깥을 누르면(앱이 포커스를 잃으면) 또는 Esc를 누르면 닫힌다 → OnDismiss
-//   · 30초 동안 답이 없으면 작게 접혀서 엘프 옆에 「?」로 남는다 → OnCollapse. 「?」를 누르면 다시 펼쳐진다.
+//   · 30초 동안 답이 없으면 닫힌다 → OnCollapse (없으면 OnDismiss = 바깥을 누른 것과 같음).
+//     12/15 예전에는 엘프 이름표 옆에 「?」로 접혀 남았는데, 헷갈려서 없앰
 //   · 꼬리 끝은 엘프 머리(이름표) 위 4px. Anchor를 주면 거기(예: 문 위)에 뜬다.
 //  그리기는 ElfMenu.OnGUI가 맡는다 (바탕화면 앱에 하나만 있음).
 // ─────────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ namespace BatangMaeul
             Invoke(q.OnDismiss);
         }
 
-        /// <summary>매 프레임: 오래 답이 없으면 「?」로 접기</summary>
+        /// <summary>매 프레임: 오래 답이 없으면 닫기 (12/15 「?」로 접어 두지 않음)</summary>
         public static void Tick()
         {
             ElfQuestion q = Active;
@@ -140,9 +141,9 @@ namespace BatangMaeul
             }
             if (q == null || q.CollapseAfter <= 0f) return;
             if (Time.realtimeSinceStartup - q.ShownAt < q.CollapseAfter) return;
-            q.Collapsed = true;
+            queue.Remove(q);
             if (q.TextInput) Input.imeCompositionMode = IMECompositionMode.Auto;
-            Invoke(q.OnCollapse);
+            Invoke(q.OnCollapse != null ? q.OnCollapse : q.OnDismiss);
         }
 
         static int IndexOf(string id)

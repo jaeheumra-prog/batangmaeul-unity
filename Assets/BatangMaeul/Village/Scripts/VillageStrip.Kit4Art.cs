@@ -141,7 +141,7 @@ namespace BatangMaeul.Village
         {
             Vector3 home = house.Root.position;
             float x = home.x, ground = home.y;
-            int slot = house.Member.Slot;
+            int slot = HouseKinds.IndexFor(house.Member);   // 12/15 고른 집 디자인 (안 골랐으면 자리 순서)
             Sprite art = villageArt == null ? null : Variant(villageArt.village_houses, slot);
             Sprite window = villageArt == null ? null : Variant(villageArt.village_house_lights, slot);
             if (art == null)

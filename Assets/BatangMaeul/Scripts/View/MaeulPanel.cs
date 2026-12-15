@@ -7,6 +7,8 @@
 //     ‹·× 는 작은 ui_button(22×20) 위에 아이콘. 내용은 위에서 40부터
 //   · 안쪽 좌우 여백 14, 묶음 사이 8, 묶음 머리글 줄 16(굵게, 나무색)
 //   · 아래 버튼 줄: 오른쪽 끝에 [취소][하기], 폭 76. 하기는 초록, 채울 칸이 비면 회색(ui_button_off)
+//   · 12/15 화면이 넉넉하면 창 전체를 1.25·1.5·2배로 키워 그린다 (BeginScaled/EndScaled, 게시판·쪽지·꾸미기 창)
+//     1080p 100% 모니터 → 1.5배, 1440p → 2배, 노트북(150%)은 그대로. 안쪽 코드는 지금처럼 100% 기준 × K로 그리면 됨
 // ─────────────────────────────────────────────────────────────
 using UnityEngine;
 
@@ -24,7 +26,36 @@ namespace BatangMaeul
 
         static float K { get { return MaeulGui.K; } }
 
-        static GUIStyle title, section, muted, mutedRight, center, bold, smallButton;
+        /// <summary>12/15 지금 그리는 창의 배율 (BeginScaled ~ EndScaled 사이에서만 1이 아님)</summary>
+        public static float Scale { get; private set; } = 1f;
+        /// <summary>가장 긴 창(회의 잡기) 높이, 100% 기준 px. 이 창이 화면 72% 안에 들어가는 가장 큰 배율을 고른다</summary>
+        const float TallestPanel = 470f;
+        static readonly float[] ScaleSteps = { 2f, 1.5f, 1.25f };
+
+        public static float PickScale()
+        {
+            float h = TallestPanel * K, w = Width * K;
+            foreach (float s in ScaleSteps)
+                if (h * s <= Screen.height * 0.72f && w * s <= Screen.width * 0.45f) return s;
+            return 1f;
+        }
+
+        /// <summary>창 그리기 시작: GUI를 배율만큼 키운다. 돌려받은 값을 EndScaled에 꼭 넘길 것 (try/finally)</summary>
+        public static Matrix4x4 BeginScaled()
+        {
+            Matrix4x4 old = GUI.matrix;
+            Scale = PickScale();
+            if (Scale != 1f) GUI.matrix = old * Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
+            return old;
+        }
+
+        public static void EndScaled(Matrix4x4 old)
+        {
+            GUI.matrix = old;
+            Scale = 1f;
+        }
+
+        static GUIStyle title, section, muted, mutedRight, center, bold, smallButton, miniOn;
 
         /// <summary>창 제목(굵게 나무색) / 묶음 머리글 / 흐린 글자 / 가운데 글자 / 굵은 짙은 글자</summary>
         public static GUIStyle Title { get { Styles(); return title; } }
@@ -48,16 +79,20 @@ namespace BatangMaeul
             center = new GUIStyle(MaeulGui.Label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false, clipping = TextClipping.Overflow };
             center.padding = new RectOffset(0, 0, 0, 0);
             smallButton = new GUIStyle(MaeulGui.Button) { fixedHeight = 0f, padding = new RectOffset(0, 0, 0, 0) };
+            miniOn = new GUIStyle(MaeulGui.ButtonOn) { fixedHeight = 0f, padding = new RectOffset(0, 0, 0, 0) };
             bold = new GUIStyle(center);
             if (MaeulGui.BoldFont != null) bold.font = MaeulGui.BoldFont; else bold.fontStyle = FontStyle.Bold;
         }
 
-        /// <summary>창 자리: 가로 가운데가 centerX, 아래가 bottomY (화면 안으로 6px). 높이는 100% 기준 px</summary>
+        /// <summary>창 자리: 가로 가운데가 centerX, 아래가 bottomY (화면 px, 화면 안으로 6px). 높이는 100% 기준 px.
+        /// 12/15 BeginScaled 안이면 배율로 나눈 좌표(GUI 좌표)를 돌려준다</summary>
         public static Rect Place(float height, float centerX, float bottomY)
         {
+            float sw = Screen.width / Scale, sh = Screen.height / Scale;
+            centerX /= Scale; bottomY /= Scale;
             float w = Width * K, h = Mathf.Round(height * K), edge = 6f * K;
-            float x = Mathf.Clamp(centerX - w / 2f, edge, Mathf.Max(edge, Screen.width - w - edge));
-            float y = Mathf.Clamp(bottomY - h, edge, Mathf.Max(edge, Screen.height - h - edge));
+            float x = Mathf.Clamp(centerX - w / 2f, edge, Mathf.Max(edge, sw - w - edge));
+            float y = Mathf.Clamp(bottomY - h, edge, Mathf.Max(edge, sh - h - edge));
             return new Rect(Mathf.Round(x), Mathf.Round(y), w, h);
         }
 
@@ -101,6 +136,19 @@ namespace BatangMaeul
             return hit;
         }
 
+        /// <summary>12/15 글자 작은 버튼 (높이 18 정도: 고치기·지우기·모두 보기). positive = 초록</summary>
+        public static bool Mini(Rect r, string text, bool positive = false)
+        {
+            Styles();
+            return GUI.Button(r, text, positive ? miniOn : smallButton);
+        }
+
+        /// <summary>Mini 버튼 폭: 글자 + 좌우 6</summary>
+        public static float MiniWidth(string text)
+        {
+            return Mathf.Ceil(Center.CalcSize(new GUIContent(text)).x + 12f * K);
+        }
+
         /// <summary>묶음 머리글 한 줄 (굵게, 나무색). 다음 줄 y(머리글 아래 2px)를 돌려준다</summary>
         public static float SectionLabel(Rect panel, float y, string text)
         {
@@ -120,6 +168,18 @@ namespace BatangMaeul
             if (okEnabled) { if (GUI.Button(okRect, ok, NoFixed(MaeulGui.ButtonOn))) hit = 2; }
             else GUI.Label(okRect, ok, NoFixed(MaeulGui.ButtonOff));
             return hit;
+        }
+
+        /// <summary>12/15 글자가 칸보다 길면 뒤를 줄이고 "…" (쪽지·택배 이름 칸 넘침 방지)</summary>
+        public static string Fit(string text, GUIStyle style, float width)
+        {
+            if (string.IsNullOrEmpty(text) || style.CalcSize(new GUIContent(text)).x <= width) return text;
+            for (int n = text.Length - 1; n > 0; n--)
+            {
+                string cut = text.Substring(0, n) + "…";
+                if (style.CalcSize(new GUIContent(cut)).x <= width) return cut;
+            }
+            return "…";
         }
 
         /// <summary>D-1·오늘 같은 꼬리표 (흰 조각에 색을 입힘). 높이 16</summary>
