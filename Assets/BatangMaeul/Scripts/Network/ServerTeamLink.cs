@@ -53,6 +53,10 @@ namespace BatangMaeul
         public event Action<Parcel> ParcelChanged;
         JToken previous;
         TimeSpan clockOffset;
+        DateTime skySampleUtc;
+        double skySampleTime;
+        internal DateTime SkyUtcNow => skySampleUtc == default ? DateTime.UtcNow :
+            skySampleUtc.AddSeconds(Time.realtimeSinceStartupAsDouble - skySampleTime);
         DateTime ServerUtc(DateTime local) => local.ToUniversalTime().Add(clockOffset);
 
         public MemberState GetMember(int id) => Members.FirstOrDefault(m => m.Id == id);
@@ -112,6 +116,8 @@ namespace BatangMaeul
             serverMeetingUrl = (string)state["team"]["meeting_url"] ?? "";
             supportsMeetingUrlUpdate = (bool?)state["team"]["supports_meeting_url_update"] == true;
             DateTime now = state["server_time"].Value<DateTime>().ToUniversalTime();
+            skySampleUtc = now;
+            skySampleTime = Time.realtimeSinceStartupAsDouble;
             if (previous == null)
             {
                 // Preserve a stable offset so comparing deadlines never resends an unchanged status.

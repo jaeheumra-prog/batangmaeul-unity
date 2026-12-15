@@ -160,6 +160,7 @@ namespace BatangMaeul.Village
             if (meetingLetterIcon != null) Destroy(meetingLetterIcon);
             DisposeDeliveryFeatures();
             DisposeVillageElfArt();
+            if (skyMaterial != null) Destroy(skyMaterial);
             if (Team == null) return;
             Team.TeamChanged -= OnRosterChanged;
             Team.MemberChanged -= OnMemberChanged;
@@ -570,7 +571,7 @@ namespace BatangMaeul.Village
             float g = bounds.y, h = bounds.height, s = scale;
 
             if (villageArt != null && villageArt.village_background != null)
-                TileStripSprite("Strip Background", villageArt.village_background, left, g, width, s, 0);
+                SetSkyRenderer(TileStripSprite("Strip Background", villageArt.village_background, left, g, width, s, 0));
             else
                 Quad("Strip Background", left + width / 2f, g + h / 2f, width, h, new Color(0.09f, 0.12f, 0.22f, 1f), 0);
             if (villageArt != null && villageArt.village_ground != null)
@@ -1084,6 +1085,7 @@ namespace BatangMaeul.Village
 
         void Update()
         {
+            UpdateSky();
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             UpdatePanel();
 #endif

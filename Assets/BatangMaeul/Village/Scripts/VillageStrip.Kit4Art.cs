@@ -23,13 +23,14 @@ namespace BatangMaeul.Village
             return renderer;
         }
 
-        void TileStripSprite(string name, Sprite sprite, float left, float ground, float width, float scale, int order)
+        SpriteRenderer TileStripSprite(string name, Sprite sprite, float left, float ground, float width, float scale, int order)
         {
             Vector3 centerBottom = new Vector3(left + width / 2f, ground, 0f);
             SpriteRenderer tile = NativeSprite(name, sprite, centerBottom, scale, order);
             tile.drawMode = SpriteDrawMode.Tiled;
             tile.tileMode = SpriteTileMode.Continuous;
             tile.size = new Vector2(width / scale, sprite.rect.height / sprite.pixelsPerUnit);
+            return tile;
         }
 
         static Sprite Variant(Sprite[] sprites, int slot)

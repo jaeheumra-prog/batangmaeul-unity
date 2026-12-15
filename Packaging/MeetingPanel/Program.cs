@@ -26,7 +26,15 @@ internal sealed class MeetingPanel : Form
     private readonly Button retry = new Button { Text = "다시 연결", AutoSize = true, Dock = DockStyle.Right, Visible = false };
 
     [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] private static extern bool ReleaseCapture();
+    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+    private const int WmNcLButtonDown = 0x00A1;
+    private bool customFrame;
     private bool unfolding;
+    private bool fullscreen;
+    private Rectangle previousBounds;
+    private FormWindowState previousState;
+    private FormBorderStyle previousBorder;
     protected override bool ShowWithoutActivation => unfolding;
 
     [STAThread]
@@ -52,6 +60,8 @@ internal sealed class MeetingPanel : Form
         Text = "옆집엘프 · 회의 패널";
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
+        MinimumSize = new Size(320,240);
+        SizeChanged += (s,e) => NotifyFrame();
         var close = new Button { Text = "패널 닫기 · 통화 종료", AutoSize = true, Dock = DockStyle.Right };
         close.Click += (s,e) => Close();
         status.BackColor = Color.FromArgb(255,234,207);
@@ -97,6 +107,81 @@ internal sealed class MeetingPanel : Form
     private bool Allowed(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.GetLeftPart(UriPartial.Authority) == Origin && uri.AbsolutePath == RoomPath;
 
+    private void NotifyFrame()
+    {
+        if (!customFrame || !Allowed(web.CoreWebView2?.Source)) return;
+        bool maximized = WindowState == FormWindowState.Maximized;
+        web.CoreWebView2.PostWebMessageAsJson(maximized
+            ? "{\"type\":\"window-frame\",\"maximized\":true}"
+            : "{\"type\":\"window-frame\",\"maximized\":false}");
+    }
+
+    private void HandleFrameCommand(string command)
+    {
+        if (command == "\"use-window-frame\"")
+        {
+            customFrame = true;
+            FormBorderStyle = FormBorderStyle.None;
+            NotifyFrame();
+            return;
+        }
+        if (!customFrame || fullscreen) return;
+        int hit;
+        switch (command)
+        {
+            case "\"minimize-window\"": WindowState = FormWindowState.Minimized; return;
+            case "\"maximize-window\"":
+                if (WindowState == FormWindowState.Maximized) WindowState = FormWindowState.Normal;
+                else
+                {
+                    var screen = Screen.FromHandle(Handle);
+                    var work = screen.WorkingArea;
+                    MaximizedBounds = new Rectangle(work.X - screen.Bounds.X, work.Y - screen.Bounds.Y,
+                                                     work.Width, work.Height);
+                    WindowState = FormWindowState.Maximized;
+                }
+                return;
+            case "\"drag-window\"": hit = 2; break; // HTCAPTION
+            case "\"resize-w\"": hit = 10; break; // Win32 sizing-border hit-test codes
+            case "\"resize-e\"": hit = 11; break;
+            case "\"resize-n\"": hit = 12; break;
+            case "\"resize-nw\"": hit = 13; break;
+            case "\"resize-ne\"": hit = 14; break;
+            case "\"resize-s\"": hit = 15; break;
+            case "\"resize-sw\"": hit = 16; break;
+            case "\"resize-se\"": hit = 17; break;
+            default: return;
+        }
+        if ((Control.MouseButtons & MouseButtons.Left) == 0) return;
+        var pt = Cursor.Position;
+        ReleaseCapture();
+        SendMessage(Handle, WmNcLButtonDown, (IntPtr)hit,
+                    (IntPtr)((pt.Y << 16) | (pt.X & 0xffff)));
+    }
+
+    private void SetFullscreen(bool enabled)
+    {
+        if (fullscreen == enabled || IsDisposed) return;
+        fullscreen = enabled;
+        if (enabled)
+        {
+            var monitor = Screen.FromHandle(Handle).Bounds;
+            previousState = WindowState;
+            previousBounds = previousState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            previousBorder = FormBorderStyle;
+            WindowState = FormWindowState.Normal;
+            FormBorderStyle = FormBorderStyle.None;
+            Bounds = monitor;
+        }
+        else
+        {
+            WindowState = FormWindowState.Normal;
+            FormBorderStyle = previousBorder;
+            Bounds = previousBounds;
+            WindowState = previousState;
+        }
+    }
+
     private async Task LoadRoom()
     {
         retry.Visible = false;
@@ -113,11 +198,18 @@ internal sealed class MeetingPanel : Form
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;
+                core.ContainsFullScreenElementChanged += (s,e) =>
+                    SetFullscreen(core.ContainsFullScreenElement && Allowed(core.Source));
                 core.NavigationStarting += (s,e) => { e.Cancel = !Allowed(e.Uri); if (!e.Cancel) bar.Visible = true; };
                 core.WebMessageReceived += (s,e) => {
                     if (!Allowed(e.Source)) return;
                     if (e.WebMessageAsJson == "\"panel-ready\"") bar.Visible = false;
-                    if (e.WebMessageAsJson == "\"close-panel\"") BeginInvoke(new Action(Close));
+                    else if (e.WebMessageAsJson == "\"close-panel\"") BeginInvoke(new Action(Close));
+                    else
+                    {
+                        string command = e.WebMessageAsJson;
+                        BeginInvoke(new Action(() => { if (!IsDisposed && Allowed(core.Source)) HandleFrameCommand(command); }));
+                    }
                 };
                 core.NewWindowRequested += (s,e) => e.Handled = true;
                 core.PermissionRequested += (s,e) => {
@@ -145,6 +237,9 @@ internal sealed class MeetingPanel : Form
 
     private void Failure(string message)
     {
+        customFrame = false;
+        SetFullscreen(false);
+        FormBorderStyle = FormBorderStyle.Sizable;
         bar.Visible = true;
         status.Text = message;
         status.Visible = retry.Visible = true;
