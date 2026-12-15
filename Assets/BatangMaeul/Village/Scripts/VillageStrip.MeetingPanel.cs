@@ -2,7 +2,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace BatangMaeul.Village
@@ -11,36 +10,14 @@ namespace BatangMaeul.Village
     {
         Process panel;
         bool openingPanel, panelHidden;
-        RectInt lastPanelBounds;
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        static extern IntPtr FindWindowEx(IntPtr parent, IntPtr previous, string className, string title);
-        [DllImport("user32.dll")]
-        static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
-
-        static IntPtr PlayerWindow()
-        {
-            using var current = Process.GetCurrentProcess();
-            IntPtr handle = IntPtr.Zero;
-            while ((handle = FindWindowEx(IntPtr.Zero, handle, "UnityWndClass", null)) != IntPtr.Zero)
-            {
-                GetWindowThreadProcessId(handle, out uint pid);
-                if (pid == current.Id) return handle;
-            }
-            return IntPtr.Zero;
-        }
-
-        RectInt PanelBounds()
+        RectInt InitialPanelBounds()
         {
             var area = MaeulSpace.WorkArea;
             int seam = Mathf.RoundToInt(MaeulSpace.ToScreenPx(new Vector2(0, TopY)).y);
-            return new RectInt(area.Left, area.Top, area.Width, Mathf.Max(1, seam - area.Top));
-        }
-
-        void SendBounds()
-        {
-            lastPanelBounds = PanelBounds();
-            var r = lastPanelBounds;
-            panel.StandardInput.WriteLine($"{r.x} {r.y} {r.width} {r.height}");
+            int bottom = Mathf.Clamp(seam, area.Top + 1, area.Bottom);
+            int width = Mathf.Max(1, Mathf.RoundToInt(area.Width * 0.4f));
+            int height = Mathf.Min(bottom - area.Top, Mathf.RoundToInt(760 * MaeulSpace.UiScale));
+            return new RectInt(area.Right - width, bottom - height, width, height);
         }
 
         void StopPanel()
@@ -57,8 +34,8 @@ namespace BatangMaeul.Village
             if (panel.HasExited) { StopPanel(); return; }
             try
             {
-                bool hidden = folded || !visible;
-                if (!hidden && PanelBounds() != lastPanelBounds) SendBounds();
+                // Other applications cover this ordinary window through normal Windows z-order.
+                bool hidden = folded;
                 if (hidden == panelHidden) return;
                 panel.StandardInput.WriteLine(hidden ? "hide" : "show");
                 panelHidden = hidden;
@@ -73,19 +50,18 @@ namespace BatangMaeul.Village
             openingPanel = true;
             try
             {
-                // Refresh the normal app session before handing it to our local meeting page.
+                // Refresh the app session before handing it to the meeting page.
                 await team.Api.Json("GET", "/users/me");
                 if (!this || !team || Team != team || folded || !visible) return;
-                var window = PlayerWindow();
-                if (window == IntPtr.Zero) throw new InvalidOperationException();
                 string folder = Directory.GetParent(Application.dataPath).FullName;
                 panel = Process.Start(new ProcessStartInfo {
                     FileName = Path.Combine(folder, "MeetingPanel", "MeetingPanel.exe"),
-                    Arguments = window.ToInt64() + " " + team.TeamId,
+                    Arguments = team.TeamId.ToString(),
                     RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true
                 });
                 panelHidden = false;
-                SendBounds();
+                var r = InitialPanelBounds();
+                panel.StandardInput.WriteLine($"{r.x} {r.y} {r.width} {r.height}");
                 panel.StandardInput.WriteLine(team.Api.MeetingSession);
             }
             catch (Exception) { StopPanel(); if (this) Say("회의 패널을 열 수 없어요. 네트워크 연결과 설치 폴더를 확인하세요."); }

@@ -26,13 +26,13 @@ internal sealed class MeetingPanel : Form
     private readonly Button retry = new Button { Text = "다시 연결", AutoSize = true, Dock = DockStyle.Right, Visible = false };
 
     [DllImport("user32.dll")] private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
-    private sealed class PanelOwner : IWin32Window { public IntPtr Handle { get; set; } }
+    private bool unfolding;
+    protected override bool ShowWithoutActivation => unfolding;
 
     [STAThread]
     public static void Main(string[] args)
     {
-        if (args.Length != 2 || !long.TryParse(args[0], out long hwnd) || hwnd == 0 ||
-            !int.TryParse(args[1], out int team) || team <= 0) return;
+        if (args.Length != 1 || !int.TryParse(args[0], out int team) || team <= 0) return;
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Application.EnableVisualStyles();
         var first = Console.ReadLine();
@@ -41,7 +41,6 @@ internal sealed class MeetingPanel : Form
         using (var panel = new MeetingPanel(team, token))
         {
             panel.Bounds = bounds;
-            panel.Show(new PanelOwner { Handle = new IntPtr(hwnd) });
             Application.Run(panel);
         }
     }
@@ -51,9 +50,7 @@ internal sealed class MeetingPanel : Form
         page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1");
         accessToken = token;
         Text = "옆집엘프 · 회의 패널";
-        ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
-        FormBorderStyle = FormBorderStyle.None;
         AutoScaleMode = AutoScaleMode.None;
         var close = new Button { Text = "패널 닫기 · 통화 종료", AutoSize = true, Dock = DockStyle.Right };
         close.Click += (s,e) => Close();
@@ -88,8 +85,12 @@ internal sealed class MeetingPanel : Form
             if (IsDisposed) return;
             if (line == null || line == "close") { Close(); return; }
             if (line == "hide") { Hide(); continue; }
-            if (line == "show") { Show(); continue; }
-            if (TryBounds(line, out var rect)) Bounds = rect;
+            if (line == "show")
+            {
+                unfolding = true;
+                try { Show(); }
+                finally { unfolding = false; }
+            }
         }
     }
 
