@@ -81,7 +81,9 @@ namespace BatangMaeul
         /// <summary>코드(인스펙터)에 적힌 기본 작업 앱인지</summary>
         public bool IsDefaultWorkApp(string processName)
         {
-            if (string.IsNullOrEmpty(processName) || workApps == null) return false;
+            if (string.IsNullOrEmpty(processName)) return false;
+            if (WorkDefaults.Contains(processName)) return true;   // 12/15 늘 작업 중인 기본 앱
+            if (workApps == null) return false;
             for (int i = 0; i < workApps.Length; i++)
                 if (string.Equals(workApps[i], processName, StringComparison.OrdinalIgnoreCase)) return true;
             return false;

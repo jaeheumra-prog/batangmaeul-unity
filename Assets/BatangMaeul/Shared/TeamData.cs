@@ -29,27 +29,34 @@ namespace BatangMaeul.Shared
     public struct StatusStyle
     {
         public string Code, Label, Icon;
-        public bool HasLight;      // false = 불 꺼짐
+        public bool HasLight;      // false = 불 꺼짐 (접힌 탭 점·함께한 시간에서 "불 켜짐"으로 안 봄)
         public Color Light;
+        public Color Window;       // 12/15 집 창문 색 (상태마다 다름). 앱이 꺼진 사람은 OffWindow
+
+        /// <summary>12/15 앱이 꺼진 사람: 이름표 "꺼짐" + 검은 창문</summary>
+        public const string OffLabel = "꺼짐";
+        public static readonly Color OffWindow = new Color(0.07f, 0.07f, 0.09f, 1f);
         public bool CountsTogether; // 함께한 시간(전구) 계산에 들어가는지
         public bool Manual;         // 사용자가 직접 고르는 상태인지
 
         static readonly Dictionary<string, StatusStyle> table = new Dictionary<string, StatusStyle>
         {
+            // 12/15 창문 색 정리: 작업 노랑 · 독서 주황 · 오프라인 작업 초록 · 회의 보라 · 쉬는 중 파랑 · 자리 비움 회색 · (앱 꺼짐 검정)
             { StatusCode.Work,    Make(StatusCode.Work,    "작업 중",          "laptop", "#ffd37a", true,  false) },
-            { StatusCode.Read,    Make(StatusCode.Read,    "독서 중",          "book",   "#ffd37a", true,  true)  },
-            { StatusCode.Offline, Make(StatusCode.Offline, "오프라인 작업 중", "pencil", "#ffd37a", true,  true)  },
+            { StatusCode.Read,    Make(StatusCode.Read,    "독서 중",          "book",   "#ffa04d", true,  true)  },
+            { StatusCode.Offline, Make(StatusCode.Offline, "오프라인 작업 중", "pencil", "#8edc7c", true,  true)  },
             { StatusCode.Meet,    Make(StatusCode.Meet,    "회의 중",          "talk",   "#b98ce0", true,  true)  },
             { StatusCode.Rest,    Make(StatusCode.Rest,    "쉬는 중",          "mug",    "#78aee6", false, false) },
-            { StatusCode.Away,    Make(StatusCode.Away,    "자리 비움",        "chair",  null,      false, false) },
+            { StatusCode.Away,    Make(StatusCode.Away,    "자리 비움",        "chair",  null,      false, false, "#8d92a3") },
         };
 
-        static StatusStyle Make(string code, string label, string icon, string hex, bool together, bool manual)
+        static StatusStyle Make(string code, string label, string icon, string hex, bool together, bool manual, string window = null)
         {
             StatusStyle s = new StatusStyle();
             s.Code = code; s.Label = label; s.Icon = icon; s.CountsTogether = together; s.Manual = manual;
             s.HasLight = hex != null;
             s.Light = hex != null ? Hex(hex) : new Color(0.17f, 0.21f, 0.34f, 1f);
+            s.Window = window != null ? Hex(window) : s.Light;
             return s;
         }
 
@@ -110,6 +117,34 @@ namespace BatangMaeul.Shared
         }
     }
 
+    /// <summary>12/15 집 디자인 (village_houses 순서와 같음: red, log, mushroom, timber)</summary>
+    public static class HouseKinds
+    {
+        public static readonly string[] Ids = { "red", "log", "mushroom", "timber" };
+        public static readonly string[] Names = { "오두막", "통나무집", "버섯집", "목조집" };
+        public static int IndexOf(string kind) { return Array.IndexOf(Ids, kind); }
+        /// <summary>팀원의 집 번호: 고른 집이 있으면 그 집, 없으면 자리 번호 순서대로</summary>
+        public static int IndexFor(MemberState m)
+        {
+            if (m == null) return 0;
+            int i = IndexOf(m.HouseKind);
+            return i >= 0 ? i : ((m.Slot % Ids.Length) + Ids.Length) % Ids.Length;
+        }
+        public static string Of(MemberState m) { return Ids[IndexFor(m)]; }
+    }
+
+    /// <summary>12/15 이름 길이: 가입할 때 8글자까지. 이미 긴 이름은 앞 7글자 + "…"로 보여 줌 (쪽지·택배 이름 칸 넘침 방지)</summary>
+    public static class TeamText
+    {
+        public const int MaxNameLength = 8;
+        public static string ShortName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name ?? "";
+            name = name.Trim();
+            return name.Length <= MaxNameLength ? name : name.Substring(0, MaxNameLength - 1) + "…";
+        }
+    }
+
     /// <summary>엘프 종류 (Art/Elf 아래 폴더 이름과 같음)</summary>
     public static class ElfKinds
     {
@@ -140,6 +175,7 @@ namespace BatangMaeul.Shared
         public Color HatColor = Color.white;   // = TeamColors.Get(TeamColors.IndexOf(this)). 링크가 채워 준다
         public string ElfKind = "";        // 12/13 엘프 꾸미기: santa / stripe / hood (빈칸 = 아직 안 고름 → 자리 순서)
         public int ColorIndex = -1;        // 12/13 엘프 꾸미기: 0~7 (TeamColors.Palette), -1 = 아직 안 고름 → 자리 기본 색
+        public string HouseKind = "";      // 12/15 집 디자인: red / log / mushroom / timber (빈칸 = 자리 순서)
         public string Status = StatusCode.Away;
         public DateTime StatusSince = DateTime.Now;
         public DateTime? StatusUntil;      // 직접 고른 상태(독서 30분 등)가 끝나는 시각, 없으면 null

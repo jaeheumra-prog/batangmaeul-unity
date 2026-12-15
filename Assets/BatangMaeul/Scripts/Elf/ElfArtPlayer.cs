@@ -83,6 +83,14 @@ namespace BatangMaeul
             if (cloth != null) cloth.enabled = visible && useCloth && cloth.sprite != null;
         }
 
+        /// <summary>12/15 모여앉기: 그리는 순서 바꾸기 (몸 = baseOrder, 옷 +1, 모자 +2)</summary>
+        public void SetSortingOrder(int baseOrder)
+        {
+            if (body != null) body.sortingOrder = baseOrder;
+            if (cloth != null) cloth.sortingOrder = baseOrder + 1;
+            if (hat != null) hat.sortingOrder = baseOrder + 2;
+        }
+
         /// <summary>12/13 엘프 꾸미기: 그림 묶음 바꾸기 (지금 동작 이름 그대로 이어서)</summary>
         public void SetArt(ElfArtSet newArt)
         {

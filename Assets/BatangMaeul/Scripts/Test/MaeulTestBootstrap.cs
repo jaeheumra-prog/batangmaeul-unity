@@ -80,6 +80,7 @@ namespace BatangMaeul
             GameObject elfGo = new GameObject("Elf (" + myName + ")");
             ElfController elf = elfGo.AddComponent<ElfController>();
             elf.Init(myName + "(나)", hatColor, tunicColor, platforms);
+            elf.UseDesktopBoost = true;   // 12/15 바탕화면 엘프 크기
 
             // 시험 패널
             DebugOverlay overlay = gameObject.AddComponent<DebugOverlay>();

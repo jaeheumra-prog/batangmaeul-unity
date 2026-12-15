@@ -105,6 +105,16 @@ namespace BatangMaeul
         /// <summary>메뉴·질문 때문에 제자리에 멈춰 있음 (Freeze)</summary>
         public bool Frozen { get { return mode == Mode.Ask; } }
 
+        /// <summary>12/15: 사용자가 다른 곳에서 마우스를 누른 채 끄는 중(파일 끌기 등) → 걷지 말고 제자리에 서 있기.
+        /// DesktopElf가 켜고 끈다. 놓으면 원래대로</summary>
+        public bool HoldStill { get; set; }
+
+        /// <summary>12/15: 바탕화면 엘프는 마을보다 크게 (컴퓨터마다 작아 보인다는 의견). 크기 메뉴(ArtScale)에 곱함</summary>
+        public static float DesktopBoost = 1.4f;
+        /// <summary>이 엘프에 DesktopBoost를 곱할지 (바탕화면 엘프만 true, 시험 씬 등은 false)</summary>
+        public bool UseDesktopBoost { get; set; }
+        float TargetScale { get { return MaeulSpace.ArtScale * (UseDesktopBoost ? DesktopBoost : 1f); } }
+
         /// <summary>마우스로 잡아서 옮기는 중</summary>
         public bool Dragging { get { return dragging; } }
 
@@ -236,7 +246,7 @@ namespace BatangMaeul
         void ApplyScale()
         {
             // 12/13: 화면 크기 기준 (MaeulSpace.ArtScale) — 윈도우 배율이 아니라 모니터 크기 × 크기 단계
-            scale = MaeulSpace.ArtScale;
+            scale = TargetScale;
             transform.localScale = new Vector3(scale, scale, 1f);
         }
 
@@ -497,6 +507,7 @@ namespace BatangMaeul
             Vector2 v = rb.linearVelocity;
             if (grounded && mode != Mode.Jump)
             {
+                if (HoldStill && mode == Mode.Walk) mode = Mode.Idle;   // 12/15 파일 끄는 중엔 바로 멈춤
                 // 바닥을 걷다가 앞에 마을 접기 탭이 있으면 폴짝 뛰어넘기 (너무 가까우면 돌아서기)
                 if (mode == Mode.Walk)
                 {
@@ -524,7 +535,7 @@ namespace BatangMaeul
         void Update()
         {
             if (!ready) return;
-            if (!Mathf.Approximately(scale, MaeulSpace.ArtScale)) ApplyScale();
+            if (!Mathf.Approximately(scale, TargetScale)) ApplyScale();
             if (Time.unscaledTime >= nextLookCheck) { nextLookCheck = Time.unscaledTime + 0.5f; ApplyLook(false); }
 
             UpdateFade();
@@ -539,6 +550,13 @@ namespace BatangMaeul
             if (inside || dragging || !grounded) return;
             if (mode == Mode.Route || mode == Mode.Door || mode == Mode.Ask) return;
             float now = Time.time;
+            if (HoldStill)
+            {
+                // 12/15 파일을 끄는 동안: 걷거나 뛰지 않고 그 자리에 서서 기다림 (일하는 동작은 그대로 둬도 제자리)
+                if (mode == Mode.Walk || mode == Mode.Jump) { mode = Mode.Idle; modeUntil = now + 0.3f; }
+                if (mode == Mode.Idle || mode == Mode.Work) modeUntil = Mathf.Max(modeUntil, now + 0.3f);
+                return;
+            }
             if (now < modeUntil) return;
 
             switch (DesktopState.Current.Status)

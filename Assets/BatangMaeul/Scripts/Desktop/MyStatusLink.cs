@@ -7,6 +7,7 @@
 //      끝나면(또는 일찍 돌아오면) 엘프가 "어디까지 했어?" 한 줄을 묻는다. 답은 이 컴퓨터에만 기록.
 //  · 과제 모드 켜짐/꺼짐도 올린다 (어떤 앱을 막는지는 안 올림)
 //  · 팀이 정한 광장 회의(회의 일정)로 '회의 중'이 되면 그동안은 덮어쓰지 않는다.
+//    12/15 광장의 [회의 나가기]를 누른 회의(MyMeeting.LeftId)는 빼고 원래 상태로 둔다
 //
 //  팀원에게 가는 건 상태 코드와 끝나는 시각뿐이다. 앱 이름·창 제목·파일 경로는 보내지 않는다.
 // ─────────────────────────────────────────────────────────────
@@ -39,6 +40,7 @@ namespace BatangMaeul
 
         void Start()
         {
+            MyMeeting.Changed += Push;
             DesktopState.Current.FocusModeChanged += OnFocusChanged;
             if (Team != null) Team.SetMyFocusMode(DesktopState.Current.FocusMode);
             Push();
@@ -46,6 +48,7 @@ namespace BatangMaeul
 
         void OnDestroy()
         {
+            MyMeeting.Changed -= Push;
             DesktopState.Current.FocusModeChanged -= OnFocusChanged;
         }
 
@@ -170,7 +173,8 @@ namespace BatangMaeul
             {
                 foreach (var schedule in t.Schedules)
                 {
-                    if (schedule.IsMeeting && schedule.StartAt <= DateTime.Now && DateTime.Now < schedule.EndAt)
+                    if (schedule.IsMeeting && schedule.StartAt <= DateTime.Now && DateTime.Now < schedule.EndAt &&
+                        !MyMeeting.HasLeft(schedule))
                     {
                         want = StatusCode.Meet;
                         break;
