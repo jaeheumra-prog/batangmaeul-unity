@@ -182,6 +182,8 @@ namespace BatangMaeul.Shared
         public bool FocusMode;             // 과제 모드 켜짐 (무엇을 막는지는 공유하지 않음)
         public bool Online = true;         // 2분 넘게 신호가 없으면 false
         public bool IsMe;
+        /// <summary>12/15 회의 패널(모닥불 회의실)에서 [회의 참가]를 누른 사람. 서버가 참가자 목록을 줄 때만 채워짐</summary>
+        public bool InMeetingRoom;
     }
 
     /// <summary>쪽지 (tblMAIL). 내용은 받는 사람에게만 온다. 12/13: 엽서는 없앰 → 예전에 온 card도 쪽지로 보여 준다</summary>

@@ -7,9 +7,13 @@
 //     ‹·× 는 작은 ui_button(22×20) 위에 아이콘. 내용은 위에서 40부터
 //   · 안쪽 좌우 여백 14, 묶음 사이 8, 묶음 머리글 줄 16(굵게, 나무색)
 //   · 아래 버튼 줄: 오른쪽 끝에 [취소][하기], 폭 76. 하기는 초록, 채울 칸이 비면 회색(ui_button_off)
-//   · 12/15 화면이 넉넉하면 창 전체를 1.25·1.5·2배로 키워 그린다 (BeginScaled/EndScaled, 게시판·쪽지·꾸미기 창)
-//     1080p 100% 모니터 → 1.5배, 1440p → 2배, 노트북(150%)은 그대로. 안쪽 코드는 지금처럼 100% 기준 × K로 그리면 됨
+//   · 12/15 화면이 넉넉하면 창 전체를 조금 키워 그린다 (BeginScaled/EndScaled, 게시판·쪽지·꾸미기 창)
+//     12/15 오후: 너무 크다고 해서 한 단계씩 줄임 → 1080p 100% 모니터 1.25배, 1440p 1.5배, 노트북(150%)은 그대로
+//     안쪽 코드는 지금처럼 100% 기준 × K로 그리면 됨
+//   · 12/15 창 머리 줄(제목 줄)을 잡고 끌면 창이 움직인다. 창마다 옮긴 만큼을 기억 (게시판 화면을 바꿔도 그 자리)
+//     BeginScaled("board") 처럼 이름을 주면 그 창의 자리를 쓰고, Place가 화면 밖으로 안 나가게 막음
 // ─────────────────────────────────────────────────────────────
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BatangMaeul
@@ -28,21 +32,32 @@ namespace BatangMaeul
 
         /// <summary>12/15 지금 그리는 창의 배율 (BeginScaled ~ EndScaled 사이에서만 1이 아님)</summary>
         public static float Scale { get; private set; } = 1f;
-        /// <summary>가장 긴 창(회의 잡기) 높이, 100% 기준 px. 이 창이 화면 72% 안에 들어가는 가장 큰 배율을 고른다</summary>
+        /// <summary>가장 긴 창(회의 잡기) 높이, 100% 기준 px. 이 창이 화면 55% 안에 들어가는 가장 큰 배율을 고른다</summary>
         const float TallestPanel = 470f;
-        static readonly float[] ScaleSteps = { 2f, 1.5f, 1.25f };
+        static readonly float[] ScaleSteps = { 1.5f, 1.25f };
+        const float MaxHeightShare = 0.55f, MaxWidthShare = 0.3f;
 
         public static float PickScale()
         {
             float h = TallestPanel * K, w = Width * K;
             foreach (float s in ScaleSteps)
-                if (h * s <= Screen.height * 0.72f && w * s <= Screen.width * 0.45f) return s;
+                if (h * s <= Screen.height * MaxHeightShare && w * s <= Screen.width * MaxWidthShare) return s;
             return 1f;
         }
 
-        /// <summary>창 그리기 시작: GUI를 배율만큼 키운다. 돌려받은 값을 EndScaled에 꼭 넘길 것 (try/finally)</summary>
-        public static Matrix4x4 BeginScaled()
+        /// <summary>12/15 지금 그리는 창 이름 (옮긴 자리 기억용). BeginScaled에서 정하고 EndScaled에서 비움</summary>
+        public static string DragKey { get; private set; }
+        static readonly Dictionary<string, Vector2> dragOffsets = new Dictionary<string, Vector2>();
+        static Vector2 dragLast;
+
+        /// <summary>옮긴 자리를 잊음 (처음 자리로)</summary>
+        public static void ResetPlace(string key) { if (key != null) dragOffsets.Remove(key); }
+
+        /// <summary>창 그리기 시작: GUI를 배율만큼 키운다. 돌려받은 값을 EndScaled에 꼭 넘길 것 (try/finally).
+        /// dragKey를 주면 그 창은 머리 줄을 끌어서 옮길 수 있다</summary>
+        public static Matrix4x4 BeginScaled(string dragKey = null)
         {
+            DragKey = dragKey;
             Matrix4x4 old = GUI.matrix;
             Scale = PickScale();
             if (Scale != 1f) GUI.matrix = old * Matrix4x4.Scale(new Vector3(Scale, Scale, 1f));
@@ -53,6 +68,39 @@ namespace BatangMaeul
         {
             GUI.matrix = old;
             Scale = 1f;
+            DragKey = null;
+        }
+
+        /// <summary>머리 줄을 잡고 끌기 (버튼보다 나중에 불러야 ‹ × 를 누르는 건 버튼이 먼저 가져감)</summary>
+        static void HandleDrag(Rect header)
+        {
+            if (DragKey == null) return;
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            Event e = Event.current;
+            switch (e.GetTypeForControl(id))
+            {
+                case EventType.MouseDown:
+                    if (e.button == 0 && header.Contains(e.mousePosition))
+                    {
+                        GUIUtility.hotControl = id;
+                        dragLast = e.mousePosition;
+                        e.Use();
+                    }
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl == id)
+                    {
+                        Vector2 off;
+                        dragOffsets.TryGetValue(DragKey, out off);
+                        dragOffsets[DragKey] = off + (e.mousePosition - dragLast);
+                        dragLast = e.mousePosition;
+                        e.Use();
+                    }
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl == id) { GUIUtility.hotControl = 0; e.Use(); }
+                    break;
+            }
         }
 
         static GUIStyle title, section, muted, mutedRight, center, bold, smallButton, miniOn;
@@ -93,6 +141,15 @@ namespace BatangMaeul
             float w = Width * K, h = Mathf.Round(height * K), edge = 6f * K;
             float x = Mathf.Clamp(centerX - w / 2f, edge, Mathf.Max(edge, sw - w - edge));
             float y = Mathf.Clamp(bottomY - h, edge, Mathf.Max(edge, sh - h - edge));
+            // 12/15 끌어서 옮긴 만큼 (화면 밖으로는 못 나감, 막힌 만큼은 기억하지 않음 → 되돌릴 때 바로 따라옴)
+            Vector2 off;
+            if (DragKey != null && dragOffsets.TryGetValue(DragKey, out off))
+            {
+                float mx = Mathf.Clamp(x + off.x, edge, Mathf.Max(edge, sw - w - edge));
+                float my = Mathf.Clamp(y + off.y, edge, Mathf.Max(edge, sh - h - edge));
+                dragOffsets[DragKey] = new Vector2(mx - x, my - y);
+                x = mx; y = my;
+            }
             return new Rect(Mathf.Round(x), Mathf.Round(y), w, h);
         }
 
@@ -121,6 +178,7 @@ namespace BatangMaeul
 
             Event e = Event.current;
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); if (showBack) back = true; else close = true; }
+            HandleDrag(new Rect(panel.x, panel.y, panel.width, 34f * k));   // 12/15 머리 줄을 끌어서 창 옮기기
         }
 
         /// <summary>작은 버튼(22×20) 위에 아이콘 (아이콘 그림이 없으면 글자)</summary>

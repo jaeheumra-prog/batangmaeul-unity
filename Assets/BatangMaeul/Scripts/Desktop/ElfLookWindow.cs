@@ -76,7 +76,7 @@ namespace BatangMaeul
         void OnGUI()
         {
             if (!open || Team == null) return;
-            Matrix4x4 old = MaeulPanel.BeginScaled();   // 12/15 게시판처럼 넉넉한 화면에서는 크게
+            Matrix4x4 old = MaeulPanel.BeginScaled("look");   // 12/15 게시판처럼 넉넉한 화면에서는 크게 + 머리 줄 끌어 옮기기
             try { DrawWindow(); }
             finally { MaeulPanel.EndScaled(old); }
         }

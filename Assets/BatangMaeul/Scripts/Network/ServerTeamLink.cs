@@ -158,6 +158,17 @@ namespace BatangMaeul
                 if (UnreadCount(id) != count) changes.Add(() => MailboxChanged?.Invoke(id));
                 unread[id] = count;
             }
+            // 12/15 회의실(회의 패널) 참가자: 서버가 주면 마을 모닥불에 그 사람들만 그 수만큼 앉힘
+            HashSet<int> room = MeetingRoom(state);
+            MyMeeting.ServerRoomInfo = room != null;
+            foreach (MemberState m in members)
+            {
+                bool inRoom = room != null && room.Contains(m.Id);
+                if (m.InMeetingRoom == inRoom) continue;
+                m.InMeetingRoom = inRoom;
+                MemberState changedMember = m;
+                changes.Add(() => MemberChanged?.Invoke(changedMember));
+            }
             bool rosterChanged = !Members.Select(m=>m.Id).SequenceEqual(members.Select(m=>m.Id)) ||
                 !JToken.DeepEquals(previous?["team"], state["team"]);
             Members = members;
@@ -175,6 +186,28 @@ namespace BatangMaeul
             previous = state;
             if (rosterChanged) TeamChanged?.Invoke();
             foreach (var change in changes) change();
+        }
+
+        /// <summary>12/15 회의실 참가자 (members[].id 번호). 서버가 아직 안 주면 null.
+        /// 받는 모양: state.meeting.participants / state.meeting_participants / state.team.meeting_participants,
+        /// 값은 [3, 5] 또는 [{"member_id": 3}, …]</summary>
+        static HashSet<int> MeetingRoom(JToken state)
+        {
+            JToken list = state["meeting"]?.Type == JTokenType.Object ? state["meeting"]["participants"] : null;
+            if (list == null || list.Type != JTokenType.Array) list = state["meeting_participants"];
+            if ((list == null || list.Type != JTokenType.Array) && state["team"]?.Type == JTokenType.Object) list = state["team"]["meeting_participants"];
+            if (list == null || list.Type != JTokenType.Array) return null;
+            var ids = new HashSet<int>();
+            foreach (JToken item in list)
+            {
+                if (item.Type == JTokenType.Integer) ids.Add((int)item);
+                else if (item.Type == JTokenType.Object)
+                {
+                    int? id = (int?)item["member_id"] ?? (int?)item["id"];
+                    if (id.HasValue) ids.Add(id.Value);
+                }
+            }
+            return ids;
         }
 
         List<T> ReadRows<T>(string key, JToken state, List<Action> changes, Action<T> notify, bool onlyNew = false)
