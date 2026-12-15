@@ -127,7 +127,7 @@ internal sealed class MeetingPanel : Form
                         e.State = CoreWebView2PermissionState.Default;
                 };
                 core.NavigationCompleted += (s,e) => {
-                    if (!e.IsSuccess || !Allowed(core.Source)) { Failure("실험용 회의 서버에 연결할 수 없어요."); return; }
+                    if (!e.IsSuccess || !Allowed(core.Source)) { Failure("회의 서버에 연결할 수 없어요."); return; }
                     status.Visible = retry.Visible = false;
                     web.Visible = true;
                     if (!string.IsNullOrEmpty(accessToken))
@@ -139,7 +139,7 @@ internal sealed class MeetingPanel : Form
             }
             web.CoreWebView2.Navigate(page.AbsoluteUri);
         }
-        catch (Exception) { if (!IsDisposed) Failure("회의 패널을 열 수 없어요. WebView2 런타임과 로컬 서버를 확인하세요."); }
+        catch (Exception) { if (!IsDisposed) Failure("회의 패널을 열 수 없어요. WebView2 런타임과 네트워크 연결를 확인하세요."); }
     }
 
     private void Failure(string message)

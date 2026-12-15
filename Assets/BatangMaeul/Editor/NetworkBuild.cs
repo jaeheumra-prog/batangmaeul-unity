@@ -44,13 +44,13 @@ namespace BatangMaeul.EditorTools
         static void BuildPanel(string output, bool lab)
         {
             using var panelBuild = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
-                    FileName = "dotnet",
-                    Arguments = $"publish Packaging/MeetingPanel/MeetingPanel.csproj -c Release -o \"{output}\" -p:MeetingLab={lab.ToString().ToLowerInvariant()} --nologo",
-                    WorkingDirectory = Directory.GetParent(Application.dataPath).FullName,
-                    UseShellExecute = false, CreateNoWindow = true
-                });
-                panelBuild.WaitForExit();
-                if (panelBuild.ExitCode != 0) throw new Exception("Meeting panel build failed");
+                FileName = "dotnet",
+                Arguments = $"publish Packaging/MeetingPanel/MeetingPanel.csproj -c Release -o \"{output}\" -p:MeetingLab={lab.ToString().ToLowerInvariant()} --nologo",
+                WorkingDirectory = Directory.GetParent(Application.dataPath).FullName,
+                UseShellExecute = false, CreateNoWindow = true
+            });
+            panelBuild.WaitForExit();
+            if (panelBuild.ExitCode != 0) throw new Exception("Meeting panel build failed");
         }
 
         public static void BuildQA()

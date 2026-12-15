@@ -88,7 +88,7 @@ namespace BatangMaeul.Village
                 SendBounds();
                 panel.StandardInput.WriteLine(team.Api.MeetingSession);
             }
-            catch (Exception) { StopPanel(); if (this) Say("회의 패널을 열 수 없어요. 실험 서버와 빌드 폴더를 확인하세요."); }
+            catch (Exception) { StopPanel(); if (this) Say("회의 패널을 열 수 없어요. 네트워크 연결과 설치 폴더를 확인하세요."); }
             finally { openingPanel = false; }
         }
     }
