@@ -13,7 +13,15 @@ internal sealed class MeetingPanel : Form
     private readonly Label status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     private readonly Panel bar = new Panel { Height = 36, Dock = DockStyle.Top, BackColor = Color.FromArgb(41,36,63) };
     private readonly Uri page;
+#if MEETING_LAB
     private const string Origin = "http://127.0.0.1:18146";
+    private const string RoomPath = "/lab/";
+    private const string ProfileName = "ElfMeetingLab";
+#else
+    private const string Origin = "https://13.51.242.46";
+    private const string RoomPath = "/meeting/";
+    private const string ProfileName = "BatangMaeul";
+#endif
     private string accessToken;
     private readonly Button retry = new Button { Text = "다시 연결", AutoSize = true, Dock = DockStyle.Right, Visible = false };
 
@@ -40,7 +48,7 @@ internal sealed class MeetingPanel : Form
 
     private MeetingPanel(int team, string token)
     {
-        page = new Uri(Origin + "/lab/?team=" + team + "&panel=1");
+        page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1");
         accessToken = token;
         Text = "옆집엘프 · 회의 패널";
         ShowInTaskbar = false;
@@ -86,7 +94,7 @@ internal sealed class MeetingPanel : Form
     }
 
     private bool Allowed(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.GetLeftPart(UriPartial.Authority) == Origin && uri.AbsolutePath == "/lab/";
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.GetLeftPart(UriPartial.Authority) == Origin && uri.AbsolutePath == RoomPath;
 
     private async Task LoadRoom()
     {
@@ -96,7 +104,7 @@ internal sealed class MeetingPanel : Form
             if (web.CoreWebView2 == null)
             {
                 var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                           "ElfMeetingLab", "WebView2");
+                                           ProfileName, "WebView2");
                 var env = await CoreWebView2Environment.CreateAsync(null, profile);
                 if (IsDisposed) return;
                 await web.EnsureCoreWebView2Async(env);

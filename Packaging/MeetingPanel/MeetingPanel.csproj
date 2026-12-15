@@ -4,6 +4,7 @@
     <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
+    <DefineConstants Condition="'$(MeetingLab)' == 'true'">$(DefineConstants);MEETING_LAB</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />

@@ -1,4 +1,4 @@
-#if ELF_MEETING_LAB && UNITY_STANDALONE_WIN
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 using System;
 using System.Diagnostics;
 using System.IO;

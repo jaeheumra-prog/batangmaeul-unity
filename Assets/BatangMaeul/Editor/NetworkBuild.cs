@@ -31,14 +31,7 @@ namespace BatangMaeul.EditorTools
                     extraScriptingDefines = new[] {"ELF_MEETING_LAB"}
                 });
                 if (build.summary.result != BuildResult.Succeeded) throw new Exception("Meeting lab build failed");
-                using var panelBuild = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
-                    FileName = "dotnet",
-                    Arguments = "publish Packaging/MeetingPanel/MeetingPanel.csproj -c Release -o Builds/MeetingLab/MeetingPanel --nologo",
-                    WorkingDirectory = Directory.GetParent(Application.dataPath).FullName,
-                    UseShellExecute = false, CreateNoWindow = true
-                });
-                panelBuild.WaitForExit();
-                if (panelBuild.ExitCode != 0) throw new Exception("Meeting panel build failed");
+                BuildPanel("Builds/MeetingLab/MeetingPanel", true);
             }
             finally
             {
@@ -46,6 +39,18 @@ namespace BatangMaeul.EditorTools
                 PlayerSettings.insecureHttpOption = http;
                 PlayerSettings.forceSingleInstance = single;
             }
+        }
+
+        static void BuildPanel(string output, bool lab)
+        {
+            using var panelBuild = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+                    FileName = "dotnet",
+                    Arguments = $"publish Packaging/MeetingPanel/MeetingPanel.csproj -c Release -o \"{output}\" -p:MeetingLab={lab.ToString().ToLowerInvariant()} --nologo",
+                    WorkingDirectory = Directory.GetParent(Application.dataPath).FullName,
+                    UseShellExecute = false, CreateNoWindow = true
+                });
+                panelBuild.WaitForExit();
+                if (panelBuild.ExitCode != 0) throw new Exception("Meeting panel build failed");
         }
 
         public static void BuildQA()
@@ -98,6 +103,7 @@ namespace BatangMaeul.EditorTools
             var report = BuildPipeline.BuildPlayer(new[] {scene}, target, BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded) throw new Exception("Windows build failed");
             string folder = Path.GetDirectoryName(target);
+            BuildPanel(Path.Combine(folder, "MeetingPanel"), false);
             File.Copy("Assets/BatangMaeul/Art/UI/Galmuri_OFL.txt", Path.Combine(folder, "Galmuri_OFL.txt"), true);
             File.Copy("Assets/Kirurobo/UniWindowController/LICENSE.md", Path.Combine(folder, "UniWindowController_LICENSE.md"), true);
         }
