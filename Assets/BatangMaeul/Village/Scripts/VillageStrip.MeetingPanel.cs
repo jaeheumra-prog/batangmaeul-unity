@@ -37,7 +37,8 @@ namespace BatangMaeul.Village
             try
             {
                 // Other applications cover this ordinary window through normal Windows z-order.
-                bool hidden = folded;
+                // 12/16 마을 띠를 접어도 회의 창은 그대로 둔다 (접으면 회의가 꺼진 것처럼 보였음). 닫기는 창의 × / [회의 패널 닫기]
+                bool hidden = false;
                 if (hidden == panelHidden) return;
                 panel.StandardInput.WriteLine(hidden ? "hide" : "show");
                 panelHidden = hidden;
