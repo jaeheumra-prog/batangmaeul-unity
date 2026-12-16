@@ -189,14 +189,28 @@ namespace BatangMaeul.Village
         float NoticeTextWidth { get { return (MaeulPanel.Width - MaeulPanel.Pad * 2f - 24f) * K; } }
         float NoticeLineH { get { return Mathf.Max(16f * K, boardWrap.CalcHeight(new GUIContent("가"), 1000f)); } }
 
-        int NoticeLines(Notice n)
+        // 12/16 긴 공지: 접힌 채로는 3줄 + [더 보기 ▾], 누르면 전체 + [접기 ▴] (한 번에 하나만 펼침)
+        const int NoticeFoldLines = 3;
+        int expandedNoticeId = -1;
+
+        /// <summary>글 전체가 몇 줄인지</summary>
+        int NoticeFullLines(Notice n)
         {
             float one = Mathf.Max(1f, boardWrap.CalcHeight(new GUIContent("가"), 1000f));
-            return Mathf.Clamp(Mathf.RoundToInt(boardWrap.CalcHeight(new GUIContent(n.Text ?? ""), NoticeTextWidth) / one), 1, 3);
+            return Mathf.Max(1, Mathf.RoundToInt(boardWrap.CalcHeight(new GUIContent(n.Text ?? ""), NoticeTextWidth) / one));
         }
 
-        /// <summary>공지 쪽지 높이 (100% 기준 px): 위 6 + 글 줄 + 정보 줄 16 + 아래 6</summary>
-        float NoticeCardH(Notice n) { return 12f + (NoticeLineH / K) * NoticeLines(n) + 16f; }
+        bool NoticeFoldable(Notice n) { return NoticeFullLines(n) > NoticeFoldLines; }
+
+        /// <summary>지금 보이는 글 줄 수 (접혀 있으면 3줄까지)</summary>
+        int NoticeLines(Notice n)
+        {
+            int full = NoticeFullLines(n);
+            return n.Id == expandedNoticeId ? full : Mathf.Min(full, NoticeFoldLines);
+        }
+
+        /// <summary>공지 쪽지 높이 (100% 기준 px): 위 6 + 글 줄 (+ 더 보기 줄 16) + 정보 줄 16 + 아래 6</summary>
+        float NoticeCardH(Notice n) { return 12f + (NoticeLineH / K) * NoticeLines(n) + (NoticeFoldable(n) ? 16f : 0f) + 16f; }
 
         void DrawBoardHome(Camera cam)
         {
@@ -288,8 +302,21 @@ namespace BatangMaeul.Village
             GUI.Box(r, GUIContent.none, MaeulGui.Card);
             float pad = 12f * K, lineH = NoticeLineH;
             int lines = NoticeLines(notice);
-            GUI.Label(new Rect(r.x + pad, r.y + 6f * K, r.width - pad * 2f, lineH * lines), notice.Text, boardWrap);
+            Rect textRect = new Rect(r.x + pad, r.y + 6f * K, r.width - pad * 2f, lineH * lines);
+            GUI.Label(textRect, notice.Text, boardWrap);
             float metaY = r.y + 6f * K + lineH * lines;
+            // 12/16 3줄 넘는 공지: 글이나 [더 보기]를 누르면 전체 / 다시 누르면 접기
+            if (NoticeFoldable(notice))
+            {
+                bool open = notice.Id == expandedNoticeId;
+                string more = open ? "접기 ▴" : "… 더 보기 ▾";
+                Rect moreRect = new Rect(r.x + pad, metaY, r.width - pad * 2f, 16f * K);
+                GUI.Label(moreRect, more, MaeulPanel.MutedRight);
+                if (GUI.Button(Rect.MinMaxRect(textRect.xMin, textRect.yMin, textRect.xMax, moreRect.yMax),
+                        new GUIContent("", open ? "접기" : "전체 보기"), GUIStyle.none))
+                    expandedNoticeId = open ? -1 : notice.Id;
+                metaY += 16f * K;
+            }
             float left = r.x + pad, right = r.xMax - pad;
             bool mineNotice = notice.AuthorId == Team.MyId;
             float bh = 18f * K, by = Mathf.Round(metaY + 8f * K - bh / 2f);

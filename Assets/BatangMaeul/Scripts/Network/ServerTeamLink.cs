@@ -146,7 +146,7 @@ namespace BatangMaeul
                     m.FocusMode != (bool)row["focus_mode"] || m.StatusUntil != until ||
                     m.ElfKind != (elfKind ?? "") || m.ColorIndex != elfColor || m.HouseKind != (houseKind ?? "");
                 m.Id = id;
-                m.Name = TeamText.ShortName((string)row["name"]);   // 12/15 긴 이름은 앞 7글자 + "…"
+                m.Name = (string)row["name"] ?? "";   // 12/16 전체 이름 그대로 (자리가 모자랄 때만 그리는 곳에서 "…")
                 m.Slot = (int)row["slot"];
                 m.IsMe = id == MyId;
                 m.ElfKind = elfKind ?? "";

@@ -136,7 +136,7 @@ namespace BatangMaeul.Shared
     /// <summary>12/15 이름 길이: 가입할 때 8글자까지. 이미 긴 이름은 앞 7글자 + "…"로 보여 줌 (쪽지·택배 이름 칸 넘침 방지)</summary>
     public static class TeamText
     {
-        public const int MaxNameLength = 8;
+        public const int MaxNameLength = 8;   // 새로 가입할 때 아이디 최대 길이 (12/16: 이미 긴 이름은 그대로 두고, 그릴 때 자리 맞춰 줄임)
         public static string ShortName(string name)
         {
             if (string.IsNullOrEmpty(name)) return name ?? "";

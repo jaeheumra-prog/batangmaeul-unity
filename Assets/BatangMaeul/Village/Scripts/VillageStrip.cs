@@ -294,7 +294,7 @@ namespace BatangMaeul.Village
             {
                 if (m.IsMe) continue;
                 pickIds.Add(m.Id);
-                pickNames.Add(MaeulPanel.Fit(m.Name, MaeulGui.BubbleText, 96f * MaeulGui.K));   // 12/15 긴 이름은 줄임표
+                pickNames.Add(MaeulPanel.Fit(m.Name, MaeulGui.BubbleText, 128f * MaeulGui.K));   // 12/16 아주 길 때만 줄임표
             }
             if (pickIds.Count == 0) { pendingDrop = null; Say("보낼 팀원이 없어요"); return; }
 
@@ -1521,6 +1521,12 @@ namespace BatangMaeul.Village
         {
             Notice latest = LatestNotice();
             bool showMeetingLetter = Time.realtimeSinceStartup < meetingLettersUntil;
+            // 12/16 이름이 자리보다 길어 줄였을 때, 마우스를 올리면 전체 이름을 맨 위에 (이웃 집 칸에 잘리지 않게 루프 뒤에 그림)
+            string hoverName = null;
+            Rect hoverAt = default(Rect);
+            // 12/16 이름표·상태 칸 높이를 실제 그려지는 높이로 맞추고 사이를 띄움 (크게 했을 때 겹치던 것)
+            float tagH = Mathf.Max(MaeulGui.Tag.fixedHeight, MaeulGui.Tag.CalcSize(new GUIContent("가")).y);
+            float tagGap = 2f * MaeulGui.K;
             foreach (House house in houses.Values)
             {
                 Vector3 roof = camera.WorldToScreenPoint(house.Root.position +
@@ -1544,16 +1550,35 @@ namespace BatangMaeul.Village
                 string status = house.Member.Status;
                 // 12/15 앱이 꺼진 사람은 상태 대신 "꺼짐"만 (아이콘 없이)
                 string statusText = house.Member.Online ? StatusStyle.Get(status).Label : StatusStyle.OffLabel;
-                string name = house.Member.Name + (house.Member.IsMe ? "(나)" : "");
+                // 12/16 자리가 넉넉하면 아이디 전체, 모자랄 때만 줄이고 "…" (마우스를 올리면 전체)
+                string suffix = house.Member.IsMe ? "(나)" : "";
+                string fullName = (house.Member.Name ?? "") + suffix;
+                string name = fullName;
+                if (MaeulGui.Tag.CalcSize(new GUIContent(fullName)).x > width)
+                {
+                    float suffixW = suffix.Length > 0 ? MaeulGui.Tag.CalcSize(new GUIContent(suffix)).x - MaeulGui.Tag.padding.horizontal : 0f;
+                    name = MaeulPanel.Fit(house.Member.Name ?? "", MaeulGui.Tag, Mathf.Max(24f * MaeulGui.K, width - suffixW)) + suffix;
+                }
                 Vector2 nameSize = MaeulGui.Tag.CalcSize(new GUIContent(name));
                 Vector2 statusSize = MaeulGui.Tag.CalcSize(new GUIContent(statusText));
+                nameSize.y = statusSize.y = tagH;
 
                 GUI.BeginGroup(new Rect(leftEdge, 0f, width, Screen.height));
                 try
                 {
                     float statusTop = bottom - statusSize.y;
-                    float nameTop = statusTop - nameSize.y;
+                    float nameTop = statusTop - tagGap - nameSize.y;
                     DrawCenteredTag(name, nameSize, centerX, nameTop, width, MaeulGui.Tag);
+                    if (name != fullName)
+                    {
+                        float nameX = Mathf.Clamp(centerX - nameSize.x / 2f, 0f, Mathf.Max(0f, width - nameSize.x));
+                        Rect tagRect = new Rect(nameX, nameTop, nameSize.x, nameSize.y);
+                        if (tagRect.Contains(Event.current.mousePosition) || HouseScreenRect(camera, house).Contains(Event.current.mousePosition + new Vector2(leftEdge, 0f)))
+                        {
+                            hoverName = fullName;
+                            hoverAt = new Rect(leftEdge + centerX, nameTop, 0f, nameSize.y);
+                        }
+                    }
                     float cs = MaeulGui.IconCheck != null ? MaeulGui.IconCheck.width : 12f;
                     float iconStart = Mathf.Clamp(centerX + 16f, 0f, Mathf.Max(0f, width - cs - 16f));
                     float letterX = iconStart;
@@ -1608,6 +1633,13 @@ namespace BatangMaeul.Village
                 {
                     GUI.EndGroup();
                 }
+            }
+
+            if (hoverName != null)
+            {
+                Vector2 full = MaeulGui.Tag.CalcSize(new GUIContent(hoverName));
+                full.y = tagH;
+                DrawCenteredTag(hoverName, full, hoverAt.x, hoverAt.y, Screen.width, MaeulGui.Tag);
             }
         }
 
