@@ -211,7 +211,19 @@ internal sealed class MeetingPanel : Form
                         BeginInvoke(new Action(() => { if (!IsDisposed && Allowed(core.Source)) HandleFrameCommand(command); }));
                     }
                 };
-                core.NewWindowRequested += (s,e) => e.Handled = true;
+                core.NewWindowRequested += (s,e) => {
+                    e.Handled = true;
+                    if (!e.IsUserInitiated || !Allowed(core.Source) ||
+                        e.Uri != "https://github.com/jaeheumra-prog") return;
+                    try {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+                            FileName = e.Uri, UseShellExecute = true
+                        });
+                    }
+                    catch (Exception error) {
+                        System.Diagnostics.Debug.WriteLine("Could not open GitHub profile: " + error.GetType().Name);
+                    }
+                };
                 core.PermissionRequested += (s,e) => {
                     e.SavesInProfile = false;
                     if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) || uri.GetLeftPart(UriPartial.Authority) != Origin)
