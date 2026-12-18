@@ -145,6 +145,11 @@ namespace BatangMaeul
                 bool changed = m.Status != (string)row["status"] || m.Online != online ||
                     m.FocusMode != (bool)row["focus_mode"] || m.StatusUntil != until ||
                     m.ElfKind != (elfKind ?? "") || m.ColorIndex != elfColor || m.HouseKind != (houseKind ?? "");
+                changed |= m.WorkTitle != (string)row["work_title"] || m.WorkHelp != (string)row["work_help"] || m.WorkRoom != ((bool?)row["work_room"] ?? false);
+                m.WorkTitle = (string)row["work_title"];
+                m.WorkHelp = (string)row["work_help"];
+                m.WorkRoom = (bool?)row["work_room"] ?? false;
+                m.WorkSince = (DateTime?)row["work_since"];
                 m.Id = id;
                 m.Name = (string)row["name"] ?? "";   // 12/16 전체 이름 그대로 (자리가 모자랄 때만 그리는 곳에서 "…")
                 m.Slot = (int)row["slot"];

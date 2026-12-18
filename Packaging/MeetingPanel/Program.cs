@@ -40,24 +40,24 @@ internal sealed class MeetingPanel : Form
     [STAThread]
     public static void Main(string[] args)
     {
-        if (args.Length != 1 || !int.TryParse(args[0], out int team) || team <= 0) return;
+        if ((args.Length < 1 || args.Length > 2 || (args.Length == 2 && args[1] != "board")) || !int.TryParse(args[0], out int team) || team <= 0) return;
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Application.EnableVisualStyles();
         var first = Console.ReadLine();
         if (!TryBounds(first, out var bounds)) return;
         string token = Console.ReadLine();
-        using (var panel = new MeetingPanel(team, token))
+        using (var panel = new MeetingPanel(team, token, args.Length == 2))
         {
             panel.Bounds = bounds;
             Application.Run(panel);
         }
     }
 
-    private MeetingPanel(int team, string token)
+    private MeetingPanel(int team, string token, bool board)
     {
-        page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1");
+        page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1" + (board ? "&view=work" : ""));
         accessToken = token;
-        Text = "옆집엘프 · 회의 패널";
+        Text = board ? "옆집엘프 · 팀 작업 보드" : "옆집엘프 · 회의 패널";
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
         MinimumSize = new Size(320,240);

@@ -221,6 +221,9 @@ namespace BatangMaeul.Village
             for (int i = 0; i < shown; i++) cardsH += NoticeCardH(notices[i]) + (i > 0 ? 6f : 0f);
             float height = MaeulPanel.ContentTop + 28f + MaeulPanel.Gap + MaeulPanel.SectionH + 2f + (shown > 0 ? cardsH : 16f) +
                            MaeulPanel.Gap + MaeulPanel.SectionH + 2f + Mathf.Max(1, upcoming.Count) * 20f + MaeulPanel.BottomPad;
+            #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Team is ServerTeamLink) height += 32f;
+#endif
             Rect panel = VillagePanel(cam, height, BoardX);
             bool back, close;
             MaeulPanel.Frame(panel, "팀 게시판", MaeulGui.IconCalendar, false, out back, out close);
@@ -229,6 +232,13 @@ namespace BatangMaeul.Village
             float x = panel.x + MaeulPanel.Pad * K, w = panel.width - MaeulPanel.Pad * 2f * K;
             float y = panel.y + MaeulPanel.ContentTop * K;
 
+            #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Team is ServerTeamLink workTeam)
+            {
+                if (IconButton(new Rect(x, y, w, 26f * K), MaeulGui.IconPencil, "팀 작업 보드")) { OpenWorkBoard(workTeam); return; }
+                y += 32f * K;
+            }
+#endif
             // 할 일 3개 (같은 폭, 높이 28)
             float bw = Mathf.Floor((w - 12f * K) / 3f);
             if (IconButton(new Rect(x, y, bw, 28f * K), MaeulGui.IconPencil, "공지 올리기")) { SetBoardForm(BoardForm.Notice); return; }

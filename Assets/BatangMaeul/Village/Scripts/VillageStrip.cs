@@ -713,7 +713,7 @@ namespace BatangMaeul.Village
                 }
                 // 12/15 회의 패널로 모인 사람 수 (정해 둔 회의가 없어도 이 사람들이 있으면 모닥불을 켬)
                 int calling = 0;
-                foreach (House house in houses.Values) if (MyMeeting.IsCalling(house.Member)) calling++;
+                foreach (House house in houses.Values) if (MyMeeting.IsCalling(house.Member) || house.Member.WorkRoom) calling++;
                 bool wasOpen = MeetingOpen;
                 activeMeeting = meeting;
                 callers = calling;
@@ -768,6 +768,7 @@ namespace BatangMaeul.Village
         /// <summary>모닥불에 앉을 사람: 일정 회의 중이면 "회의 중"인 사람 모두, 패널 회의만 있으면 패널을 띄운 사람만</summary>
         bool AttendsMeeting(MemberState member)
         {
+            if (member.WorkRoom) return true;
             if (activeMeeting != null) return member.Online && member.Status == "meet";
             return MyMeeting.IsCalling(member);
         }
@@ -1551,6 +1552,12 @@ namespace BatangMaeul.Village
                 // 12/15 앱이 꺼진 사람은 상태 대신 "꺼짐"만 (아이콘 없이)
                 string statusText = house.Member.Online ? StatusStyle.Get(status).Label : StatusStyle.OffLabel;
                 // 12/16 자리가 넉넉하면 아이디 전체, 모자랄 때만 줄이고 "…" (마우스를 올리면 전체)
+                if (!string.IsNullOrEmpty(house.Member.WorkTitle))
+                {
+                    var elapsed = house.Member.WorkSince.HasValue ? DateTime.Now - house.Member.WorkSince.Value.ToLocalTime() : TimeSpan.Zero;
+                    var label = string.IsNullOrEmpty(house.Member.WorkHelp) ? house.Member.WorkTitle : "도움 필요 · " + house.Member.WorkHelp;
+                    statusText = MaeulPanel.Fit(label + " · " + Mathf.Max(0, (int)elapsed.TotalMinutes) + "분", MaeulGui.Tag, Mathf.Max(32f, width - 20f));
+                }
                 string suffix = house.Member.IsMe ? "(나)" : "";
                 string fullName = (house.Member.Name ?? "") + suffix;
                 string name = fullName;

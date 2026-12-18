@@ -179,6 +179,9 @@ namespace BatangMaeul.Shared
         public string Status = StatusCode.Away;
         public DateTime StatusSince = DateTime.Now;
         public DateTime? StatusUntil;      // 직접 고른 상태(독서 30분 등)가 끝나는 시각, 없으면 null
+        public string WorkTitle, WorkHelp;
+        public DateTime? WorkSince;
+        public bool WorkRoom;
         public bool FocusMode;             // 과제 모드 켜짐 (무엇을 막는지는 공유하지 않음)
         public bool Online = true;         // 2분 넘게 신호가 없으면 false
         public bool IsMe;

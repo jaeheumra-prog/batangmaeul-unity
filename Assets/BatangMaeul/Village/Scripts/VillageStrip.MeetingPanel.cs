@@ -9,7 +9,8 @@ namespace BatangMaeul.Village
 {
     public partial class VillageStrip
     {
-        Process panel;
+        Process panel, workPanel;
+        bool openingWork;
         bool openingPanel, panelHidden;
         RectInt InitialPanelBounds()
         {
@@ -23,11 +24,43 @@ namespace BatangMaeul.Village
 
         void StopPanel()
         {
+            CloseWorkPanel();
             MyMeeting.SetInCall(false);   // 12/15 패널을 닫으면 원래 상태로 → 마을 모닥불에서 일어나 집으로
             if (panel == null) return;
             try { panel.StandardInput.Close(); } catch (IOException) { }
             panel.Dispose();
             panel = null;
+        }
+
+        void CloseWorkPanel()
+        {
+            if (workPanel == null) return;
+            try { workPanel.StandardInput.Close(); } catch (IOException) { }
+            workPanel.Dispose();
+            workPanel = null;
+        }
+
+        async void OpenWorkBoard(ServerTeamLink team)
+        {
+            if (openingWork) return;
+            if (workPanel != null && !workPanel.HasExited) { workPanel.StandardInput.WriteLine("show"); return; }
+            CloseWorkPanel();
+            openingWork = true;
+            try
+            {
+                await team.Api.Json("GET", "/users/me");
+                if (!this || Team != team) return;
+                string path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "MeetingPanel", "MeetingPanel.exe");
+                workPanel = Process.Start(new ProcessStartInfo(path, team.TeamId + " board") {
+                    RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true
+                });
+                var r = InitialPanelBounds();
+                workPanel.StandardInput.WriteLine($"{r.x} {r.y} {r.width} {r.height}");
+                workPanel.StandardInput.WriteLine(team.Api.MeetingSession);
+                CloseBoard();
+            }
+            catch (Exception) { CloseWorkPanel(); if (this) Say("작업 보드를 열 수 없어요."); }
+            finally { openingWork = false; }
         }
 
         void UpdatePanel()
