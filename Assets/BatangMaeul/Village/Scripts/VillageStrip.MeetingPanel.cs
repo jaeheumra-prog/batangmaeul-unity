@@ -24,7 +24,6 @@ namespace BatangMaeul.Village
 
         void StopPanel()
         {
-            CloseWorkPanel();
             MyMeeting.SetInCall(false);   // 12/15 패널을 닫으면 원래 상태로 → 마을 모닥불에서 일어나 집으로
             if (panel == null) return;
             try { panel.StandardInput.Close(); } catch (IOException) { }
@@ -43,7 +42,11 @@ namespace BatangMaeul.Village
         async void OpenWorkBoard(ServerTeamLink team)
         {
             if (openingWork) return;
-            if (workPanel != null && !workPanel.HasExited) { workPanel.StandardInput.WriteLine("show"); return; }
+            if (workPanel != null && !workPanel.HasExited)
+            {
+                try { workPanel.StandardInput.WriteLine("activate"); return; }
+                catch (IOException) { CloseWorkPanel(); }
+            }
             CloseWorkPanel();
             openingWork = true;
             try

@@ -55,9 +55,9 @@ internal sealed class MeetingPanel : Form
 
     private MeetingPanel(int team, string token, bool board)
     {
-        page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1" + (board ? "&view=work" : ""));
+        page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1&station=" + (board ? "work&view=work" : "meeting"));
         accessToken = token;
-        Text = board ? "옆집엘프 · 팀 작업 보드" : "옆집엘프 · 회의 패널";
+        Text = board ? "옆집엘프 · 작업대" : "옆집엘프 · 회의 패널";
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
         MinimumSize = new Size(320,240);
@@ -95,6 +95,7 @@ internal sealed class MeetingPanel : Form
             if (IsDisposed) return;
             if (line == null || line == "close") { Close(); return; }
             if (line == "hide") { Hide(); continue; }
+            if (line == "activate") { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Show(); Activate(); continue; }
             if (line == "show")
             {
                 unfolding = true;
