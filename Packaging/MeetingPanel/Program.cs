@@ -37,6 +37,44 @@ internal sealed class MeetingPanel : Form
     private FormBorderStyle previousBorder;
     protected override bool ShowWithoutActivation => unfolding;
 
+    // 12/20 작업대 창은 할 일이 늘어나면 그만큼 아래로 길어진다. 화면(work.js)은 그대로 두고,
+    // 창이 넣어 주는 이 스크립트가 체크리스트의 실제 높이를 잴 때마다 "fit-height:<CSS px>"로 알려 준다.
+    private const string FitScript = @"(() => {
+  if (window.top !== window || !window.chrome || !window.chrome.webview) return;
+  let last = -1, queued = false;
+  const measure = () => {
+    queued = false;
+    const board = document.getElementById('work-board');
+    if (!board || board.hidden) return;
+    let bottom = 0;
+    for (const child of board.children) bottom = Math.max(bottom, child.getBoundingClientRect().bottom);
+    const pad = el => parseFloat(getComputedStyle(el).paddingBottom) || 0;
+    const height = Math.ceil(bottom + window.scrollY + pad(board) + pad(board.parentElement));
+    if (height === last) return;
+    last = height;
+    window.chrome.webview.postMessage('fit-height:' + height);
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
+  const start = () => {
+    const board = document.getElementById('work-board');
+    if (!board) return;
+    new MutationObserver(queue).observe(board, {childList: true, subtree: true, attributes: true, characterData: true});
+    new ResizeObserver(queue).observe(board);
+    window.addEventListener('resize', queue);
+    window.addEventListener('load', queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    queue();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();";
+    private const string FitPrefix = "\"fit-height:";
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
+    private readonly bool fitsContent;
+    private int seamBottom;        // 처음 열릴 때의 아래쪽 끝 = 마을 띠 바로 위
+    private int baseHeight = -1;   // 내용이 적을 때의 높이 (처음 높이, 또는 사용자가 직접 맞춘 높이)
+    private int anchorTop;         // 사용자가 둔 위쪽 위치
+    private int fittedHeight = -1;
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -49,6 +87,7 @@ internal sealed class MeetingPanel : Form
         using (var panel = new MeetingPanel(team, token, args.Length == 2))
         {
             panel.Bounds = bounds;
+            panel.seamBottom = bounds.Bottom;
             Application.Run(panel);
         }
     }
@@ -57,6 +96,13 @@ internal sealed class MeetingPanel : Form
     {
         page = new Uri(Origin + RoomPath + "?team=" + team + "&panel=1&station=" + (board ? "work&view=work" : "meeting"));
         accessToken = token;
+        fitsContent = board;
+        ResizeEnd += (s,e) => {
+            // 사용자가 창을 옮기거나 크기를 바꾸면 그 자리와 높이를 새 기준으로 삼는다.
+            if (!fitsContent || baseHeight < 0 || WindowState != FormWindowState.Normal) return;
+            if (Height != fittedHeight) { baseHeight = Height; fittedHeight = Height; }
+            anchorTop = Top;
+        };
         Text = board ? "옆집엘프 · 작업대" : "옆집엘프 · 회의 패널";
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
@@ -160,6 +206,25 @@ internal sealed class MeetingPanel : Form
                     (IntPtr)((pt.Y << 16) | (pt.X & 0xffff)));
     }
 
+    private void FitHeight(double contentCss)
+    {
+        if (!fitsContent || fullscreen || IsDisposed || !web.Visible || WindowState != FormWindowState.Normal) return;
+        if (baseHeight < 0) { baseHeight = Height; anchorTop = Top; }
+        var work = Screen.FromHandle(Handle).WorkingArea;
+        double scale = GetDpiForWindow(Handle) / 96.0 * web.ZoomFactor;
+        int frame = Height - web.Height;   // 테두리, 그리고 연결 중일 때의 위쪽 막대
+        int want = Math.Max(baseHeight, (int)Math.Ceiling(contentCss * scale) + frame);
+        // 아래로 늘어나되 마을 띠는 덮지 않는다. 사용자가 창을 띠 아래까지 내려 둔 경우에만 작업 영역 끝까지 쓴다.
+        bool aboveVillage = anchorTop + baseHeight <= seamBottom && seamBottom > work.Top && seamBottom <= work.Bottom;
+        int limit = aboveVillage ? seamBottom : work.Bottom;
+        int height = Math.Max(MinimumSize.Height, Math.Min(want, limit - work.Top));
+        int top = anchorTop;
+        if (top + height > limit) top = Math.Max(work.Top, limit - height);   // 더 내려갈 곳이 없으면 위로 늘어난다
+        if (top == Top && height == Height) return;
+        fittedHeight = height;
+        SetBounds(Left, top, Width, height);
+    }
+
     private void SetFullscreen(bool enabled)
     {
         if (fullscreen == enabled || IsDisposed) return;
@@ -199,6 +264,11 @@ internal sealed class MeetingPanel : Form
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;
+                if (fitsContent)
+                {
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(FitScript);
+                    if (IsDisposed) return;
+                }
                 core.ContainsFullScreenElementChanged += (s,e) =>
                     SetFullscreen(core.ContainsFullScreenElement && Allowed(core.Source));
                 core.NavigationStarting += (s,e) => { e.Cancel = !Allowed(e.Uri); if (!e.Cancel) bar.Visible = true; };
@@ -206,6 +276,13 @@ internal sealed class MeetingPanel : Form
                     if (!Allowed(e.Source)) return;
                     if (e.WebMessageAsJson == "\"panel-ready\"") bar.Visible = false;
                     else if (e.WebMessageAsJson == "\"close-panel\"") BeginInvoke(new Action(Close));
+                    else if (fitsContent && e.WebMessageAsJson.StartsWith(FitPrefix, StringComparison.Ordinal))
+                    {
+                        string json = e.WebMessageAsJson;
+                        if (json.Length > FitPrefix.Length + 1 && json.Length < FitPrefix.Length + 8 &&
+                            int.TryParse(json.Substring(FitPrefix.Length, json.Length - FitPrefix.Length - 1), out int css) && css > 0)
+                            BeginInvoke(new Action(() => { if (!IsDisposed && Allowed(core.Source)) FitHeight(css); }));
+                    }
                     else
                     {
                         string command = e.WebMessageAsJson;
