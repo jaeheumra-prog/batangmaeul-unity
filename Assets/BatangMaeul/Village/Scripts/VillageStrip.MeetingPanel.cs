@@ -12,13 +12,14 @@ namespace BatangMaeul.Village
         Process panel, workPanel;
         bool openingWork;
         bool openingPanel, panelHidden;
-        RectInt InitialPanelBounds()
+        // 12/20 작업대 창은 회의 창보다 작게 연다 (가로 20.5%, 세로 578까지 = 1920×1080에서 창틀을 뺀 실제 창 378×539). 회의 창은 그대로 40% · 760
+        RectInt InitialPanelBounds(float share = 0.4f, float tall = 760f)
         {
             var area = MaeulSpace.WorkArea;
             int seam = Mathf.RoundToInt(MaeulSpace.ToScreenPx(new Vector2(0, TopY)).y);
             int bottom = Mathf.Clamp(seam, area.Top + 1, area.Bottom);
-            int width = Mathf.Max(1, Mathf.RoundToInt(area.Width * 0.4f));
-            int height = Mathf.Min(bottom - area.Top, Mathf.RoundToInt(760 * MaeulSpace.UiScale));
+            int width = Mathf.Max(1, Mathf.RoundToInt(area.Width * share));
+            int height = Mathf.Min(bottom - area.Top, Mathf.RoundToInt(tall * MaeulSpace.UiScale));
             return new RectInt(area.Right - width, bottom - height, width, height);
         }
 
@@ -57,7 +58,7 @@ namespace BatangMaeul.Village
                 workPanel = Process.Start(new ProcessStartInfo(path, team.TeamId + " board") {
                     RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true
                 });
-                var r = InitialPanelBounds();
+                var r = InitialPanelBounds(0.205f, 578f);
                 workPanel.StandardInput.WriteLine($"{r.x} {r.y} {r.width} {r.height}");
                 workPanel.StandardInput.WriteLine(team.Api.MeetingSession);
                 CloseBoard();
